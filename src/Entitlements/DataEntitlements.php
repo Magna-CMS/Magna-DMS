@@ -12,7 +12,7 @@ use Magna\Dms\Services\DmsSettings;
  * Default entitlement source: plans as data.
  *
  * A workspace grant (`dms_quota_grants`) wins over the default plan; the default
- * plan ships OFF. Everything here is read from rows the owner edits in the
+ * plan ships ON and unlimited. Everything here is read from rows the owner edits in the
  * admin panel, so granting a quota is a write, never a deploy.
  */
 final class DataEntitlements implements Entitlements

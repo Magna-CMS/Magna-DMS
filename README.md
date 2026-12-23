@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="screenshots/magna-dms-logo.svg" alt="Magna DMS" width="96">
+</p>
+
 # Magna DMS
 
 Document management for [Magna CMS](https://github.com/Magna-CMS/Magna): keep a
@@ -9,6 +13,12 @@ and a small Filament admin for usage and plans.
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20)
 ![Filament 5](https://img.shields.io/badge/Filament-5-f59e0b)
 ![License MIT](https://img.shields.io/badge/license-MIT-22c55e)
+
+## Screenshots
+
+| Storage usage | Plans & grants |
+|---|---|
+| ![Per-workspace file counts, storage and recent uploads](screenshots/01-storage-usage.png) | ![Default plan and per-workspace grants](screenshots/02-plans-and-grants.png) |
 
 ## What it does
 

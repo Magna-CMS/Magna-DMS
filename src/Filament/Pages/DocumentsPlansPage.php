@@ -68,7 +68,7 @@ class DocumentsPlansPage extends Page implements HasForms
             ->statePath('plan')
             ->components([
                 Section::make('Default plan')
-                    ->description('What every workspace without its own grant gets. Off by default; empty limits mean unlimited.')
+                    ->description('What every workspace without its own grant gets. On by default; empty limits mean unlimited.')
                     ->schema([
                         Toggle::make('enabled')->label('Documents enabled for every workspace'),
                         TextInput::make('storage_mb')->label('Storage limit (MB)')->numeric()->minValue(0),
