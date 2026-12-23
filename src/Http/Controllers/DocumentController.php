@@ -33,6 +33,8 @@ final class DocumentController extends DmsController
             ->orderBy('title')
             ->paginate(50);
 
+        $this->rememberPermissions($request, $access, $documents->items());
+
         return DocumentResource::collection($documents);
     }
 
@@ -51,6 +53,7 @@ final class DocumentController extends DmsController
         );
 
         $document->load('currentVersion');
+        $this->rememberPermissions($request, $access, [$document]);
 
         return DocumentResource::make($document)->response()->setStatusCode(Response::HTTP_CREATED);
     }
@@ -62,7 +65,11 @@ final class DocumentController extends DmsController
 
         $log->record($document->workspace_id, $document->id, AccessLogger::VIEW, ModelId::of($user), $request->ip());
 
-        return DocumentResource::make($document->load('currentVersion'));
+        $this->rememberPermissions($request, $access, [$document]);
+        $folder = Folder::acrossAllWorkspaces()->find($document->folder_id);
+
+        return DocumentResource::make($document->load('currentVersion'))
+            ->additional(['breadcrumbs' => $folder instanceof Folder ? $access->breadcrumbs($folder) : []]);
     }
 
     public function update(UpdateDocumentRequest $request, Document $document, DocumentAccess $access, AccessLogger $log): DocumentResource
@@ -72,6 +79,8 @@ final class DocumentController extends DmsController
 
         $document->fill($request->payload())->save();
         $log->record($document->workspace_id, $document->id, AccessLogger::EDIT, ModelId::of($user), $request->ip());
+
+        $this->rememberPermissions($request, $access, [$document]);
 
         return DocumentResource::make($document->load('currentVersion'));
     }

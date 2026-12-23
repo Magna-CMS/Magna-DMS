@@ -19,7 +19,16 @@ final class FolderResource extends JsonResource
             'parent_id' => $this->parent_id,
             'name' => $this->name,
             'system_key' => $this->system_key,
+            'permission' => $this->permissionFor($request),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    private function permissionFor(Request $request): ?string
+    {
+        $known = $request->attributes->get('dms_permissions');
+        $value = is_array($known) ? ($known[$this->id] ?? null) : null;
+
+        return is_string($value) ? $value : null;
     }
 }

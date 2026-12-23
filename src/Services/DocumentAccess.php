@@ -160,6 +160,27 @@ final class DocumentAccess
         return $ids;
     }
 
+    /**
+     * Where a folder sits: its ancestors then itself, outermost first, as
+     * id and name pairs for a breadcrumb.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function breadcrumbs(Folder $folder): array
+    {
+        $crumbs = [];
+
+        foreach (array_reverse($this->folderChain($folder)) as $id) {
+            $node = $id === $folder->id ? $folder : Folder::acrossAllWorkspaces()->find($id);
+
+            if ($node instanceof Folder) {
+                $crumbs[] = ['id' => $node->id, 'name' => $node->name];
+            }
+        }
+
+        return $crumbs;
+    }
+
     private function fromAssignments(User $user, Folder|Document $node): ?AssignmentPermission
     {
         $folder = $node instanceof Document

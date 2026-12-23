@@ -36,7 +36,7 @@ it('carries no reference to the client plugin it was forked from', function () u
     foreach ($iterator as $file) {
         $path = str_replace('\\', '/', (string) $file);
 
-        if (str_contains($path, '/vendor/') || str_contains($path, '/.git/') || $file->getFilename() === basename(__FILE__)) {
+        if (str_contains($path, '/vendor/') || str_contains($path, '/node_modules/') || str_contains($path, '/.git/') || $file->getFilename() === basename(__FILE__)) {
             continue;
         }
 

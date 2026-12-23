@@ -21,8 +21,17 @@ final class DocumentResource extends JsonResource
             'description' => $this->description,
             'document_type' => $this->document_type,
             'current_version' => $this->whenLoaded('currentVersion', fn () => $this->currentVersion === null ? null : VersionResource::make($this->currentVersion)),
+            'permission' => $this->permissionFor($request),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    private function permissionFor(Request $request): ?string
+    {
+        $known = $request->attributes->get('dms_permissions');
+        $value = is_array($known) ? ($known[$this->id] ?? null) : null;
+
+        return is_string($value) ? $value : null;
     }
 }

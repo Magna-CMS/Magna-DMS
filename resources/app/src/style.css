@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/*
+ * The design system (panels, dock, cards) is the plain-CSS file next door, kept
+ * in its own class names. Tailwind is here for layout inside individual screens.
+ * The tokens below mirror that file's custom properties so a utility and a
+ * hand-written rule cannot drift to different blues.
+ */
+@import './design-system.css';
+
+@theme {
+    --color-primary: #3d8bfd;
+    --color-primary-dim: #2563eb;
+    --color-accent: #35d0ba;
+    --color-violet: #8b7cf6;
+    --color-success: #2fd675;
+    --color-warning: #f5a623;
+    --color-danger: #f2495c;
+
+    --color-canvas: #0d0f16;
+    --color-surface: #14161f;
+    --color-raised: #1b1e2a;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@layer base {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    body {
+        -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+    }
+}

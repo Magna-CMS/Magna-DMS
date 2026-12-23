@@ -7,6 +7,7 @@ use Magna\Dms\Http\Controllers\AssignmentController;
 use Magna\Dms\Http\Controllers\DocumentController;
 use Magna\Dms\Http\Controllers\DownloadController;
 use Magna\Dms\Http\Controllers\FolderController;
+use Magna\Dms\Http\Controllers\MeController;
 use Magna\Dms\Http\Controllers\RecycleBinController;
 use Magna\Dms\Http\Controllers\SearchController;
 use Magna\Dms\Http\Controllers\UsageController;
@@ -31,6 +32,8 @@ use Magna\Dms\Http\Controllers\WorkspaceMemberController;
 */
 
 Route::middleware('magna.api:management')->group(function (): void {
+    Route::get('/me', MeController::class)->name('dms.me');
+
     Route::get('/workspaces', [WorkspaceController::class, 'index'])->name('dms.workspaces.index');
     Route::post('/workspaces', [WorkspaceController::class, 'store'])->name('dms.workspaces.store');
     Route::get('/workspaces/{workspace}', [WorkspaceController::class, 'show'])->name('dms.workspaces.show');

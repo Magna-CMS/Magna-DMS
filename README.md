@@ -16,6 +16,16 @@ and a small Filament admin for usage and plans.
 
 ## Screenshots
 
+### Web portal
+
+| Your files | Inside a folder |
+|---|---|
+| ![Workspace root](screenshots/03-portal-files.png) | ![A folder with documents and sharing](screenshots/04-portal-folder.png) |
+| **A document** | **People** |
+| ![Versions, preview and sharing](screenshots/05-portal-document.png) | ![Workspace members and roles](screenshots/06-portal-people.png) |
+
+### Admin
+
 | Storage usage | Plans & grants |
 |---|---|
 | ![Per-workspace file counts, storage and recent uploads](screenshots/01-storage-usage.png) | ![Default plan and per-workspace grants](screenshots/02-plans-and-grants.png) |
@@ -42,8 +52,11 @@ and a small Filament admin for usage and plans.
   extensions are refused, and bytes are only ever streamed back as attachments
   after an access check.
 
-There is no end-user web interface yet: it is an API plus an admin. Build a front
-end against the API, or use it from another plugin (see below).
+**Web portal.** Signed-in users open `/dms` for a file browser: folders, upload,
+search, versions, sharing, people and the recycle bin. It sits behind Magna's own
+sign-in, so two-factor and your login rules apply. It is a Vue app talking to the
+API below; the built bundle is committed in `public/app`, so installing needs no
+Node. You can also use the API from another plugin (see below).
 
 ## Requirements
 
@@ -122,6 +135,12 @@ billing: `TenantContext` (which workspace, which role) and `Entitlements` (what 
 workspace may do).
 
 ## Development
+
+The portal source is `resources/app`. After changing it, rebuild into `public/app`:
+
+```bash
+cd resources/app && npm install && npm run build
+```
 
 The plugin is tested through a Magna checkout's toolchain: Pint, PHPStan at
 level 9 and Pest.

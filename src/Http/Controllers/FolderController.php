@@ -23,19 +23,23 @@ final class FolderController extends DmsController
         $parentId = $request->query('parent_id');
 
         if (! is_string($parentId) || $parentId === '') {
-            return FolderResource::collection($access->rootFolders($user));
+            $roots = $access->rootFolders($user);
+            $this->rememberPermissions($request, $access, $roots);
+
+            return FolderResource::collection($roots);
         }
 
         $parent = Folder::acrossAllWorkspaces()->findOrFail($parentId);
         $access->authorize($user, $parent, AssignmentPermission::View);
 
-        return FolderResource::collection(
-            Folder::acrossAllWorkspaces()
-                ->where('workspace_id', $parent->workspace_id)
-                ->where('parent_id', $parent->id)
-                ->orderBy('name')
-                ->get()
-        );
+        $children = Folder::acrossAllWorkspaces()
+            ->where('workspace_id', $parent->workspace_id)
+            ->where('parent_id', $parent->id)
+            ->orderBy('name')
+            ->get();
+        $this->rememberPermissions($request, $access, $children);
+
+        return FolderResource::collection($children);
     }
 
     public function store(FolderRequest $request, DocumentAccess $access, FolderService $folders): JsonResponse
@@ -53,6 +57,7 @@ final class FolderController extends DmsController
         }
 
         $folder = $folders->create($workspaceId, $parent, $request->name(), $user);
+        $this->rememberPermissions($request, $access, [$folder]);
 
         return FolderResource::make($folder)->response()->setStatusCode(Response::HTTP_CREATED);
     }
@@ -60,13 +65,16 @@ final class FolderController extends DmsController
     public function show(Request $request, Folder $folder, DocumentAccess $access): FolderResource
     {
         $access->authorize($this->actor($request), $folder, AssignmentPermission::View);
+        $this->rememberPermissions($request, $access, [$folder]);
 
-        return FolderResource::make($folder);
+        return FolderResource::make($folder)->additional(['breadcrumbs' => $access->breadcrumbs($folder)]);
     }
 
     public function update(FolderRequest $request, Folder $folder, DocumentAccess $access, FolderService $folders): FolderResource
     {
         $access->authorize($this->actor($request), $folder, AssignmentPermission::Manage);
+
+        $this->rememberPermissions($request, $access, [$folder]);
 
         return FolderResource::make($folders->rename($folder, $request->name()));
     }
