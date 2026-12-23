@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magna\Dms\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Magna\Dms\Http\Requests\FolderRequest;
+use Magna\Dms\Http\Resources\FolderResource;
+use Magna\Dms\Models\Folder;
+use Magna\Dms\Services\DocumentAccess;
+use Magna\Dms\Services\FolderService;
+use Magna\Dms\Support\AssignmentPermission;
+use Symfony\Component\HttpFoundation\Response;
+
+final class FolderController extends DmsController
+{
+    public function index(Request $request, DocumentAccess $access): AnonymousResourceCollection
+    {
+        $user = $this->actor($request);
+        $parentId = $request->query('parent_id');
+
+        if (! is_string($parentId) || $parentId === '') {
+            return FolderResource::collection($access->rootFolders($user));
+        }
+
+        $parent = Folder::acrossAllWorkspaces()->findOrFail($parentId);
+        $access->authorize($user, $parent, AssignmentPermission::View);
+
+        return FolderResource::collection(
+            Folder::acrossAllWorkspaces()
+                ->where('workspace_id', $parent->workspace_id)
+                ->where('parent_id', $parent->id)
+                ->orderBy('name')
+                ->get()
+        );
+    }
+
+    public function store(FolderRequest $request, DocumentAccess $access, FolderService $folders): JsonResponse
+    {
+        $user = $this->actor($request);
+        $parentId = $request->parentId();
+
+        if ($parentId === null) {
+            $workspaceId = $access->authorizeAdmin($user);
+            $parent = null;
+        } else {
+            $parent = Folder::acrossAllWorkspaces()->findOrFail($parentId);
+            $access->authorize($user, $parent, AssignmentPermission::Manage);
+            $workspaceId = $parent->workspace_id;
+        }
+
+        $folder = $folders->create($workspaceId, $parent, $request->name(), $user);
+
+        return FolderResource::make($folder)->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    public function show(Request $request, Folder $folder, DocumentAccess $access): FolderResource
+    {
+        $access->authorize($this->actor($request), $folder, AssignmentPermission::View);
+
+        return FolderResource::make($folder);
+    }
+
+    public function update(FolderRequest $request, Folder $folder, DocumentAccess $access, FolderService $folders): FolderResource
+    {
+        $access->authorize($this->actor($request), $folder, AssignmentPermission::Manage);
+
+        return FolderResource::make($folders->rename($folder, $request->name()));
+    }
+
+    public function destroy(Request $request, Folder $folder, DocumentAccess $access, FolderService $folders): JsonResponse
+    {
+        $access->authorize($this->actor($request), $folder, AssignmentPermission::Manage);
+        $folders->delete($folder);
+
+        return response()->json(['message' => 'Folder removed.']);
+    }
+}

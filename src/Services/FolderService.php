@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magna\Dms\Services;
+
+use Illuminate\Validation\ValidationException;
+use Magna\Dms\Models\Document;
+use Magna\Dms\Models\Folder;
+use Magna\Dms\Support\ModelId;
+use Magna\Users\User;
+
+/**
+ * Folder creation, rename and removal. Authorisation stays with the caller
+ * ({@see DocumentAccess}); this only enforces the shape of the tree.
+ */
+final class FolderService
+{
+    public function create(string $workspaceId, ?Folder $parent, string $name, User $actor): Folder
+    {
+        return Folder::acrossAllWorkspaces()->create([
+            'workspace_id' => $workspaceId,
+            'parent_id' => $parent?->id,
+            'name' => $name,
+            'created_by' => ModelId::of($actor),
+        ]);
+    }
+
+    public function rename(Folder $folder, string $name): Folder
+    {
+        $folder->name = $name;
+        $folder->save();
+
+        return $folder;
+    }
+
+    /** @throws ValidationException when the folder still holds anything */
+    public function delete(Folder $folder): void
+    {
+        $hasChildren = Folder::acrossAllWorkspaces()->where('parent_id', $folder->id)->exists();
+        $hasDocuments = Document::acrossAllWorkspaces()->withTrashed()->where('folder_id', $folder->id)->exists();
+
+        if ($hasChildren || $hasDocuments) {
+            throw ValidationException::withMessages(['folder' => 'A folder must be empty before it is removed.']);
+        }
+
+        $folder->delete();
+    }
+}

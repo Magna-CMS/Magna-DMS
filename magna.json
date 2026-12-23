@@ -1,0 +1,36 @@
+{
+    "name": "magna-cms/dms",
+    "displayName": "Magna DMS",
+    "description": "Document management for teams: workspaces, nested folders, files, version history, per-file permissions, recycle bin, search, audit log and optional storage quotas. REST API plus a Filament usage and plans admin.",
+    "version": "1.0.0",
+    "author": "Jishnuraj Maleni",
+    "license": "MIT",
+    "compat": {
+        "magna": ">=1.7.0 <2.0",
+        "php": "^8.3"
+    },
+    "entry": "Magna\\Dms\\MagnaDmsPlugin",
+    "provides": {
+        "apiRoutes": true,
+        "adminNavigation": true
+    },
+    "permissions": [
+        "dms.usage.view",
+        "dms.plans.manage"
+    ],
+    "uninstall": {
+        "tables": [
+            "dms_access_log",
+            "dms_assignments",
+            "dms_document_versions",
+            "dms_documents",
+            "dms_folders",
+            "dms_quota_grants",
+            "dms_settings",
+            "dms_workspace_members",
+            "dms_workspaces"
+        ],
+        "settingsGroups": [],
+        "contentTypes": []
+    }
+}

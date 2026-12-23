@@ -1,0 +1,39 @@
+{
+    "name": "magna-cms/dms",
+    "description": "Magna DMS — document management for Magna CMS: workspaces, folders, versions, per-file permissions, recycle bin, search, audit log and optional quotas.",
+    "type": "magna-plugin",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "magna-cms/plugin-sdk": "^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Magna\\Dms\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Magna\\Dms\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "keywords": [
+        "magna",
+        "magna-cms",
+        "dms",
+        "document-management",
+        "laravel",
+        "filament"
+    ],
+    "homepage": "https://github.com/Magna-CMS/Magna-DMS",
+    "authors": [
+        {
+            "name": "Jishnuraj Maleni"
+        }
+    ]
+}

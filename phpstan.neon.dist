@@ -1,0 +1,11 @@
+# Static analysis for this plugin. Run from the CMS root:
+#   composer plugin-check -- magna-cms/dms
+# The level is an upward-only ratchet; never add a baseline.
+includes:
+    - ../../../vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 9
+
+    paths:
+        - src

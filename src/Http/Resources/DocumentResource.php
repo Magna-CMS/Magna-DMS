@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magna\Dms\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Magna\Dms\Models\Document;
+
+/** @mixin Document */
+final class DocumentResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'folder_id' => $this->folder_id,
+            'title' => $this->title,
+            'description' => $this->description,
+            'document_type' => $this->document_type,
+            'current_version' => $this->whenLoaded('currentVersion', fn () => $this->currentVersion === null ? null : VersionResource::make($this->currentVersion)),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
+        ];
+    }
+}
