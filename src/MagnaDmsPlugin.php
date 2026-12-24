@@ -7,6 +7,8 @@ namespace Magna\Dms;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Magna\Auth\PermissionRegistry;
+use Magna\Contracts\MediaSource;
+use Magna\Contracts\RegistersMediaSources;
 use Magna\Contracts\RegistersSettingsPages;
 use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Contracts\ManagedFolderStorage;
@@ -15,6 +17,7 @@ use Magna\Dms\Entitlements\DataEntitlements;
 use Magna\Dms\Filament\Pages\DocumentsPlansPage;
 use Magna\Dms\Filament\Pages\WorkspaceUsagePage;
 use Magna\Dms\Http\Middleware\EnsureDocumentsEntitled;
+use Magna\Dms\Media\DocumentsMediaSource;
 use Magna\Dms\Services\ManagedFolders;
 use Magna\Dms\Tenancy\CurrentWorkspace;
 use Magna\Dms\Tenancy\DatabaseTenantContext;
@@ -27,7 +30,7 @@ use Magna\Plugins\Plugin;
  * Two seams are bound by default and may be rebound by the host: TenantContext
  * (which workspace, which role) and Entitlements (plans as data).
  */
-class MagnaDmsPlugin extends Plugin implements RegistersSettingsPages
+class MagnaDmsPlugin extends Plugin implements RegistersMediaSources, RegistersSettingsPages
 {
     public function register(): void
     {
@@ -54,6 +57,17 @@ class MagnaDmsPlugin extends Plugin implements RegistersSettingsPages
         /** @var Router $router */
         $router = $this->app->make('router');
         $router->aliasMiddleware('dms.entitled', EnsureDocumentsEntitled::class);
+    }
+
+    /**
+     * Versions live on a private disk behind an access-logged download route,
+     * so the media library cannot see them; declared so it can account for them.
+     *
+     * @return list<MediaSource>
+     */
+    public function mediaSources(): array
+    {
+        return [new DocumentsMediaSource];
     }
 
     /** @return list<class-string> */
