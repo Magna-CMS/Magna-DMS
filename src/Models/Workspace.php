@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $name
  * @property string|null $created_by
+ * @property string|null $external_type
+ * @property string|null $external_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -25,7 +27,7 @@ class Workspace extends Model
 
     protected $table = 'dms_workspaces';
 
-    protected $fillable = ['name', 'created_by'];
+    protected $fillable = ['name', 'created_by', 'external_type', 'external_id'];
 
     /** @return HasMany<WorkspaceMember, $this> */
     public function members(): HasMany

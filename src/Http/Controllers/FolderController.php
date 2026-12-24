@@ -24,6 +24,12 @@ final class FolderController extends DmsController
 
         if (! is_string($parentId) || $parentId === '') {
             $roots = $access->rootFolders($user);
+            $clientRef = $request->query('client_ref');
+
+            if (is_string($clientRef) && $clientRef !== '') {
+                $roots = $roots->filter(static fn (Folder $folder): bool => $folder->client_ref === $clientRef)->values();
+            }
+
             $this->rememberPermissions($request, $access, $roots);
 
             return FolderResource::collection($roots);

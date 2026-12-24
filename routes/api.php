@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Magna\Dms\Http\Controllers\AssignmentController;
+use Magna\Dms\Http\Controllers\ClientController;
+use Magna\Dms\Http\Controllers\CommentController;
 use Magna\Dms\Http\Controllers\DocumentController;
 use Magna\Dms\Http\Controllers\DownloadController;
+use Magna\Dms\Http\Controllers\EntitlementController;
 use Magna\Dms\Http\Controllers\FolderController;
 use Magna\Dms\Http\Controllers\MeController;
 use Magna\Dms\Http\Controllers\RecycleBinController;
@@ -39,6 +42,8 @@ Route::middleware('magna.api:management')->group(function (): void {
     Route::get('/workspaces/{workspace}', [WorkspaceController::class, 'show'])->name('dms.workspaces.show');
     Route::put('/workspaces/{workspace}', [WorkspaceController::class, 'update'])->name('dms.workspaces.update');
 
+    // What the plan allows. Not behind dms.entitled: a workspace with no plan reads this to learn its upsell.
+    Route::get('/workspaces/{workspace}/entitlements', EntitlementController::class)->name('dms.workspaces.entitlements');
     Route::get('/workspaces/{workspace}/members', [WorkspaceMemberController::class, 'index'])->name('dms.workspaces.members.index');
     Route::post('/workspaces/{workspace}/members', [WorkspaceMemberController::class, 'store'])->name('dms.workspaces.members.store');
     Route::put('/workspaces/{workspace}/members/{userId}', [WorkspaceMemberController::class, 'update'])->name('dms.workspaces.members.update');
@@ -48,6 +53,8 @@ Route::middleware('magna.api:management')->group(function (): void {
 Route::middleware(['magna.api:management', 'dms.entitled'])->group(function (): void {
     Route::get('/usage', UsageController::class)->name('dms.usage');
 
+    Route::get('/clients', [ClientController::class, 'index'])->name('dms.clients.index');
+    Route::post('/clients', [ClientController::class, 'store'])->name('dms.clients.store');
     Route::get('/folders', [FolderController::class, 'index'])->name('dms.folders.index');
     Route::post('/folders', [FolderController::class, 'store'])->name('dms.folders.store');
     Route::get('/folders/{folder}', [FolderController::class, 'show'])->name('dms.folders.show');
@@ -78,4 +85,12 @@ Route::middleware(['magna.api:management', 'dms.entitled'])->group(function (): 
     Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('dms.recycle-bin.index');
     Route::post('/recycle-bin/{documentId}/restore', [RecycleBinController::class, 'restore'])->name('dms.recycle-bin.restore');
     Route::delete('/recycle-bin/{documentId}', [RecycleBinController::class, 'purge'])->name('dms.recycle-bin.purge');
+});
+
+// Staff comments are an optional plan feature, so a plan without it answers 402.
+Route::middleware(['magna.api:management', 'dms.entitled:documents.comments'])->group(function (): void {
+    Route::get('/documents/{document}/comments', [CommentController::class, 'index'])->name('dms.documents.comments.index');
+    Route::post('/documents/{document}/comments', [CommentController::class, 'store'])->name('dms.documents.comments.store');
+    Route::put('/comments/{comment}', [CommentController::class, 'update'])->name('dms.comments.update');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('dms.comments.destroy');
 });

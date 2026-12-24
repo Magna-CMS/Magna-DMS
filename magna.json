@@ -2,7 +2,7 @@
     "name": "magna-cms/dms",
     "displayName": "Magna DMS",
     "description": "Document management for teams: workspaces, nested folders, files, version history, per-file permissions, recycle bin, search, audit log and optional storage quotas. REST API plus a Filament usage and plans admin.",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "author": "Jishnuraj Maleni",
     "license": "MIT",
     "compat": {
@@ -22,6 +22,7 @@
         "tables": [
             "dms_access_log",
             "dms_assignments",
+            "dms_comments",
             "dms_document_versions",
             "dms_documents",
             "dms_folders",

@@ -66,7 +66,7 @@ it('saves the default plan from the screen as data', function (): void {
         ->call('saveDefaultPlan')
         ->assertHasNoErrors();
 
-    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => 250, 'files' => 40]);
+    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => 250, 'files' => 40, 'features' => null]);
 });
 
 it('grants and revokes a workspace quota from the screen without any deploy', function (): void {

@@ -20,9 +20,13 @@ it('declares the magna-cms/dms package', function () use ($root): void {
 
 it('keeps every manifest table listed for uninstall', function () use ($root): void {
     $manifest = json_decode((string) file_get_contents($root.'/magna.json'), true);
-    $migration = (string) file_get_contents($root.'/database/migrations/2026_12_24_100000_create_dms_tables.php');
+    $migrations = '';
 
-    preg_match_all("/Schema::create\('([a-z_]+)'/", $migration, $created);
+    foreach (glob($root.'/database/migrations/*.php') ?: [] as $file) {
+        $migrations .= (string) file_get_contents($file);
+    }
+
+    preg_match_all("/Schema::create\('([a-z_]+)'/", $migrations, $created);
 
     expect($manifest['uninstall']['tables'])->toEqualCanonicalizing($created[1]);
 });

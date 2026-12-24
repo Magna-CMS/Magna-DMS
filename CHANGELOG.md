@@ -5,6 +5,29 @@ All notable changes to Magna DMS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- `WorkspaceLinker` contract: a host record gets one workspace by a free-form
+  type and id (`external_type` / `external_id`), idempotently, with no
+  dependency in either direction.
+- Client folders: `ClientFolders` contract, `GET/POST /clients`,
+  `GET /folders?client_ref=`. A client is a reference and label on a top-level
+  folder; sub-folders inherit it.
+- Staff comments on documents with mentions, author-only edits, author-or-admin
+  removal and a `CommentPosted` event for hosts to deliver notifications.
+- Optional plan features (`documents.comments`, `documents.sync`,
+  `documents.shared_workspaces`), a per-plan `features` list, 402 gates for
+  comments and for adding members, and `EntitlementSnapshot` /
+  `GET /workspaces/{id}/entitlements` as the single "what can this plan do" shape.
+- `docs/HOST-INTEGRATION.md`.
+
+### Changed
+
+- Existing plans keep every feature (`features = null` means all). Saving the
+  default plan or a grant from the admin page resets its feature list to all.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

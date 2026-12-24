@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
+use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Http\Requests\WorkspaceMemberRequest;
 use Magna\Dms\Http\Resources\WorkspaceMemberResource;
 use Magna\Dms\Models\Workspace;
@@ -30,10 +31,19 @@ final class WorkspaceMemberController extends DmsController
         );
     }
 
-    public function store(WorkspaceMemberRequest $request, string $workspace, WorkspaceAccess $access, WorkspaceService $service): JsonResponse
+    public function store(WorkspaceMemberRequest $request, string $workspace, WorkspaceAccess $access, WorkspaceService $service, Entitlements $entitlements): JsonResponse
     {
         $actor = $access->authorizeAdmin($this->actor($request), $workspace);
         $access->authorizeRoleChange($actor, $request->role(), $request->role());
+
+        // The first member is the owner; anyone beyond that is a shared workspace.
+        if (! $entitlements->allows($workspace, Entitlements::FEATURE_SHARED_WORKSPACES)) {
+            return response()->json([
+                'message' => 'This workspace\'s plan does not include shared workspaces.',
+                'reason' => 'not_entitled',
+                'feature' => Entitlements::FEATURE_SHARED_WORKSPACES,
+            ], Response::HTTP_PAYMENT_REQUIRED);
+        }
 
         $user = User::query()->where('email', $request->email())->first();
 

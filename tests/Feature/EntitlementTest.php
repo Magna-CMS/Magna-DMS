@@ -79,11 +79,11 @@ it('works out of the box: the default plan is on and unlimited', function (): vo
 });
 
 it('stores the default plan as data', function (): void {
-    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => null, 'files' => null]);
+    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => null, 'files' => null, 'features' => null]);
 
     app(PlanAdmin::class)->setDefaultPlan(true, 500, 20);
 
-    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => 500, 'files' => 20]);
+    expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => 500, 'files' => 20, 'features' => null]);
 });
 
 it('enforces the file limit and frees it again when a file is purged', function (): void {

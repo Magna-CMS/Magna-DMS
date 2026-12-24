@@ -17,6 +17,8 @@ final class WorkspaceResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'external_type' => $this->external_type,
+            'external_id' => $this->external_id,
             'role' => $this->additional['role'] ?? null,
             'created_at' => $this->created_at?->toIso8601String(),
         ];

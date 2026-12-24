@@ -15,7 +15,7 @@ final class DmsSettings
 {
     public const DEFAULT_PLAN = 'default_plan';
 
-    /** @return array{enabled: bool, storage_mb: int|null, files: int|null} */
+    /** @return array{enabled: bool, storage_mb: int|null, files: int|null, features: list<string>|null} */
     public function defaultPlan(): array
     {
         $stored = $this->get(self::DEFAULT_PLAN);
@@ -26,10 +26,11 @@ final class DmsSettings
             'enabled' => (bool) ($plan['enabled'] ?? false),
             'storage_mb' => $this->nullableInt($plan['storage_mb'] ?? null),
             'files' => $this->nullableInt($plan['files'] ?? null),
+            'features' => $this->featureList($plan['features'] ?? null),
         ];
     }
 
-    /** @param  array{enabled: bool, storage_mb: int|null, files: int|null}  $plan */
+    /** @param  array{enabled: bool, storage_mb: int|null, files: int|null, features: list<string>|null}  $plan */
     public function setDefaultPlan(array $plan): void
     {
         $this->put(self::DEFAULT_PLAN, $plan);
@@ -55,6 +56,16 @@ final class DmsSettings
             ['key'],
             ['value', 'updated_at'],
         );
+    }
+
+    /** @return list<string>|null */
+    private function featureList(mixed $value): ?array
+    {
+        if (! is_array($value)) {
+            return null;
+        }
+
+        return array_values(array_filter($value, is_string(...)));
     }
 
     private function nullableInt(mixed $value): ?int

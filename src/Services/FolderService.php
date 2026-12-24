@@ -22,6 +22,9 @@ final class FolderService
             'workspace_id' => $workspaceId,
             'parent_id' => $parent?->id,
             'name' => $name,
+            // A client's sub-folders belong to that client.
+            'client_ref' => $parent?->client_ref,
+            'client_name' => $parent?->client_name,
             'created_by' => ModelId::of($actor),
         ]);
     }
@@ -29,6 +32,11 @@ final class FolderService
     public function rename(Folder $folder, string $name): Folder
     {
         $folder->name = $name;
+
+        if ($folder->parent_id === null && $folder->client_ref !== null) {
+            $folder->client_name = $name;
+        }
+
         $folder->save();
 
         return $folder;

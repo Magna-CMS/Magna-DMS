@@ -17,6 +17,20 @@ interface Entitlements
 
     public const LIMIT_FILES = 'documents.files';
 
+    /** Optional features of a plan; each also requires {@see self::FEATURE}. */
+    public const FEATURE_COMMENTS = 'documents.comments';
+
+    public const FEATURE_SYNC = 'documents.sync';
+
+    public const FEATURE_SHARED_WORKSPACES = 'documents.shared_workspaces';
+
+    /** Every optional feature key, in the order they are reported. */
+    public const OPTIONAL_FEATURES = [
+        self::FEATURE_COMMENTS,
+        self::FEATURE_SYNC,
+        self::FEATURE_SHARED_WORKSPACES,
+    ];
+
     /** Whether the workspace may use this feature at all. */
     public function allows(string $workspaceId, string $feature): bool;
 

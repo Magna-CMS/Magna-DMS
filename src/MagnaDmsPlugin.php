@@ -10,14 +10,18 @@ use Magna\Auth\PermissionRegistry;
 use Magna\Contracts\MediaSource;
 use Magna\Contracts\RegistersMediaSources;
 use Magna\Contracts\RegistersSettingsPages;
+use Magna\Dms\Contracts\ClientFolders;
 use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Contracts\ManagedFolderStorage;
 use Magna\Dms\Contracts\TenantContext;
+use Magna\Dms\Contracts\WorkspaceLinker;
 use Magna\Dms\Entitlements\DataEntitlements;
 use Magna\Dms\Filament\Pages\DocumentsPlansPage;
 use Magna\Dms\Filament\Pages\WorkspaceUsagePage;
 use Magna\Dms\Http\Middleware\EnsureDocumentsEntitled;
 use Magna\Dms\Media\DocumentsMediaSource;
+use Magna\Dms\Services\ClientFolderService;
+use Magna\Dms\Services\LinkedWorkspaces;
 use Magna\Dms\Services\ManagedFolders;
 use Magna\Dms\Tenancy\CurrentWorkspace;
 use Magna\Dms\Tenancy\DatabaseTenantContext;
@@ -27,8 +31,9 @@ use Magna\Plugins\Plugin;
  * Magna DMS — workspace-scoped document management.
  *
  * Routes are not mounted here: core serves routes/api.php at /api/v1/dms.
- * Two seams are bound by default and may be rebound by the host: TenantContext
- * (which workspace, which role) and Entitlements (plans as data).
+ * Seams bound by default and rebindable by the host: TenantContext (which
+ * workspace, which role), Entitlements (plans as data), WorkspaceLinker (a host
+ * record's workspace) and ClientFolders (per-client folder trees).
  */
 class MagnaDmsPlugin extends Plugin implements RegistersMediaSources, RegistersSettingsPages
 {
@@ -47,6 +52,8 @@ class MagnaDmsPlugin extends Plugin implements RegistersMediaSources, RegistersS
         $this->app->scoped(CurrentWorkspace::class);
         $this->app->scopedIf(Entitlements::class, DataEntitlements::class);
         $this->app->singletonIf(ManagedFolderStorage::class, ManagedFolders::class);
+        $this->app->singletonIf(WorkspaceLinker::class, LinkedWorkspaces::class);
+        $this->app->singletonIf(ClientFolders::class, ClientFolderService::class);
     }
 
     public function boot(): void

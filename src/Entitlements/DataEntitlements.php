@@ -21,11 +21,20 @@ final class DataEntitlements implements Entitlements
 
     public function allows(string $workspaceId, string $feature): bool
     {
-        if ($feature !== self::FEATURE) {
+        if ($feature !== self::FEATURE && ! in_array($feature, self::OPTIONAL_FEATURES, true)) {
             return false;
         }
 
-        return $this->plan($workspaceId)['enabled'];
+        $plan = $this->plan($workspaceId);
+
+        if (! $plan['enabled']) {
+            return false;
+        }
+
+        // null = every optional feature; a list names the ones the plan carries.
+        return $feature === self::FEATURE
+            || $plan['features'] === null
+            || in_array($feature, $plan['features'], true);
     }
 
     public function limit(string $workspaceId, string $limitKey): ?int
@@ -39,7 +48,7 @@ final class DataEntitlements implements Entitlements
         };
     }
 
-    /** @return array{enabled: bool, storage_mb: int|null, files: int|null} */
+    /** @return array{enabled: bool, storage_mb: int|null, files: int|null, features: list<string>|null} */
     private function plan(string $workspaceId): array
     {
         $grant = QuotaGrant::query()->find($workspaceId);
@@ -49,6 +58,7 @@ final class DataEntitlements implements Entitlements
                 'enabled' => $grant->enabled,
                 'storage_mb' => $grant->storage_mb,
                 'files' => $grant->files,
+                'features' => $grant->features,
             ];
         }
 

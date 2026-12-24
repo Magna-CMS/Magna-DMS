@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property bool $enabled
  * @property int|null $storage_mb
  * @property int|null $files
+ * @property list<string>|null $features
  * @property string|null $note
  * @property string|null $granted_by
  * @property Carbon|null $created_at
@@ -30,7 +31,7 @@ class QuotaGrant extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['workspace_id', 'enabled', 'storage_mb', 'files', 'note', 'granted_by'];
+    protected $fillable = ['workspace_id', 'enabled', 'storage_mb', 'files', 'features', 'note', 'granted_by'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -39,6 +40,7 @@ class QuotaGrant extends Model
             'enabled' => 'boolean',
             'storage_mb' => 'integer',
             'files' => 'integer',
+            'features' => 'array',
         ];
     }
 }

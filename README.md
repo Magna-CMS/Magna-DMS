@@ -132,7 +132,9 @@ path and store files in it without touching DMS tables. See
 
 Two more seams can be rebound by a host that has its own idea of tenancy or
 billing: `TenantContext` (which workspace, which role) and `Entitlements` (what a
-workspace may do).
+workspace may do). `WorkspaceLinker`, `ClientFolders` and the entitlement snapshot
+let a host give each of its records a workspace, per-client folders and plan-gated
+features; see [docs/HOST-INTEGRATION.md](docs/HOST-INTEGRATION.md).
 
 ## Development
 

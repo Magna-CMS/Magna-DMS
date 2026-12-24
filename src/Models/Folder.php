@@ -18,6 +18,8 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
  * @property string $name
  * @property string|null $system_key
  * @property string|null $created_by
+ * @property string|null $client_ref
+ * @property string|null $client_name
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -28,7 +30,7 @@ class Folder extends Model
 
     protected $table = 'dms_folders';
 
-    protected $fillable = ['workspace_id', 'parent_id', 'name', 'system_key', 'created_by'];
+    protected $fillable = ['workspace_id', 'parent_id', 'name', 'system_key', 'created_by', 'client_ref', 'client_name'];
 
     /** @return BelongsTo<Folder, $this> */
     public function parent(): BelongsTo

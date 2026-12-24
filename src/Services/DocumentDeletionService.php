@@ -6,6 +6,7 @@ namespace Magna\Dms\Services;
 
 use Illuminate\Support\Facades\DB;
 use Magna\Dms\Models\Assignment;
+use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
 use Magna\Dms\Models\DocumentVersion;
 
@@ -42,6 +43,7 @@ final class DocumentDeletionService
                 ->where('assignable_type', 'document')
                 ->where('assignable_id', $document->id)
                 ->delete();
+            Comment::acrossAllWorkspaces()->where('document_id', $document->id)->delete();
             $document->forceDelete();
         });
 
