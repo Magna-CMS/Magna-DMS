@@ -16,7 +16,7 @@ use Magna\Dms\Contracts\WorkspaceLinker;
  * @phpstan-type Snapshot array{
  *     workspace_id: string,
  *     enabled: bool,
- *     features: array{documents: bool, comments: bool, sync: bool, shared_workspaces: bool},
+ *     features: array{documents: bool, comments: bool, sync: bool, shared_workspaces: bool, folder_grants: bool},
  *     limits: array{files: int|null, storage_mb: int|null, storage_bytes: int|null},
  *     usage: array{files: int, storage_bytes: int},
  *     within_quota: bool
@@ -47,6 +47,7 @@ final class EntitlementSnapshot
                 'comments' => $this->entitlements->allows($workspaceId, Entitlements::FEATURE_COMMENTS),
                 'sync' => $this->entitlements->allows($workspaceId, Entitlements::FEATURE_SYNC),
                 'shared_workspaces' => $this->entitlements->allows($workspaceId, Entitlements::FEATURE_SHARED_WORKSPACES),
+                'folder_grants' => $this->entitlements->allows($workspaceId, Entitlements::FEATURE_FOLDER_GRANTS),
             ],
             'limits' => ['files' => $files, 'storage_mb' => $storageMb, 'storage_bytes' => $storageBytes],
             'usage' => $used,

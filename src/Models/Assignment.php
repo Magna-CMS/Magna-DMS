@@ -21,6 +21,8 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
  * @property string $user_id
  * @property AssignmentPermission $permission
  * @property string|null $assigned_by
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $expiry_notified_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -31,6 +33,16 @@ class Assignment extends Model
 
     protected $table = 'dms_assignments';
 
+    protected static function booted(): void
+    {
+        // A new end date is a new expiry: the host should hear of it again.
+        static::saving(static function (self $assignment): void {
+            if ($assignment->isDirty('expires_at') && ! $assignment->isDirty('expiry_notified_at')) {
+                $assignment->expiry_notified_at = null;
+            }
+        });
+    }
+
     protected $fillable = [
         'workspace_id',
         'assignable_type',
@@ -38,6 +50,7 @@ class Assignment extends Model
         'user_id',
         'permission',
         'assigned_by',
+        'expires_at',
     ];
 
     /** @return array<string, string> */
@@ -46,6 +59,8 @@ class Assignment extends Model
         return [
             'assignable_type' => AssignableType::class,
             'permission' => AssignmentPermission::class,
+            'expires_at' => 'datetime',
+            'expiry_notified_at' => 'datetime',
         ];
     }
 }

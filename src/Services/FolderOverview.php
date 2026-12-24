@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Magna\Dms\Services;
+
+use Magna\Dms\Models\Assignment;
+use Magna\Dms\Models\Comment;
+use Magna\Dms\Models\Document;
+use Magna\Dms\Models\Folder;
+use Magna\Dms\Support\AssignableType;
+
+/**
+ * The extras beside a folder's own fields on a project page: who has access
+ * (granted here or inherited from above), how much lives under it and how many
+ * comments its documents carry.
+ */
+final class FolderOverview
+{
+    public function __construct(
+        private readonly DocumentAccess $access,
+        private readonly FolderTree $tree,
+        private readonly UserNames $names,
+    ) {}
+
+    /**
+     * @return array{
+     *     people: list<array{user_id: string, name: string|null, role: string, expires_at: string|null, expired: bool, inherited: bool}>,
+     *     documents: int,
+     *     folders: int,
+     *     comments: int
+     * }
+     */
+    public function for(Folder $folder): array
+    {
+        $chain = $this->access->folderChain($folder);
+        $subtree = $this->tree->withDescendants($folder->workspace_id, [$folder->id]);
+
+        $documentIds = Document::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('folder_id', $subtree)->select('id');
+
+        return [
+            'people' => $this->people($folder, $chain),
+            'documents' => Document::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('folder_id', $subtree)->count(),
+            'folders' => count($subtree) - 1,
+            'comments' => Comment::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('document_id', $documentIds)->count(),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $chain  the folder and its ancestors
+     * @return list<array{user_id: string, name: string|null, role: string, expires_at: string|null, expired: bool, inherited: bool}>
+     */
+    private function people(Folder $folder, array $chain): array
+    {
+        $grants = Assignment::acrossAllWorkspaces()
+            ->where('workspace_id', $folder->workspace_id)
+            ->where('assignable_type', AssignableType::Folder->value)
+            ->whereIn('assignable_id', $chain)
+            ->orderBy('created_at')
+            ->get();
+
+        $people = $this->names->for($grants->pluck('user_id')->all());
+        $best = [];
+
+        // One row per person: the grant on the nearest folder wins, as it does for access.
+        foreach ($grants as $grant) {
+            $rank = array_search($grant->assignable_id, $chain, true);
+            $held = $best[$grant->user_id] ?? null;
+
+            if ($held === null || $rank < $held['rank']) {
+                $best[$grant->user_id] = ['rank' => (int) $rank, 'grant' => $grant];
+            }
+        }
+
+        $rows = [];
+
+        foreach ($best as $userId => $entry) {
+            $grant = $entry['grant'];
+            $rows[] = [
+                'user_id' => (string) $userId,
+                'name' => $people[$userId] ?? null,
+                'role' => match ($grant->permission->value) {
+                    'edit' => 'editor',
+                    'manage' => 'manager',
+                    default => 'viewer',
+                },
+                'expires_at' => $grant->expires_at?->toIso8601String(),
+                'expired' => $grant->expires_at !== null && $grant->expires_at->isPast(),
+                'inherited' => $grant->assignable_id !== $folder->id,
+            ];
+        }
+
+        return $rows;
+    }
+}

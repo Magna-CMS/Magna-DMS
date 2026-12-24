@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Magna\Dms\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Magna\Dms\Models\Assignment;
 use Magna\Dms\Models\Document;
@@ -216,6 +217,8 @@ final class DocumentAccess
         $this->assignmentCache[$key] ??= Assignment::acrossAllWorkspaces()
             ->where('workspace_id', $workspaceId)
             ->where('user_id', ModelId::of($user))
+            // A lapsed grant is as good as none.
+            ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', Carbon::now()))
             ->get();
 
         $all = $this->assignmentCache[$key];

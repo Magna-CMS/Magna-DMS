@@ -24,11 +24,15 @@ interface Entitlements
 
     public const FEATURE_SHARED_WORKSPACES = 'documents.shared_workspaces';
 
+    /** Granting members access to a folder subtree, optionally time-limited. */
+    public const FEATURE_FOLDER_GRANTS = 'documents.folder_grants';
+
     /** Every optional feature key, in the order they are reported. */
     public const OPTIONAL_FEATURES = [
         self::FEATURE_COMMENTS,
         self::FEATURE_SYNC,
         self::FEATURE_SHARED_WORKSPACES,
+        self::FEATURE_FOLDER_GRANTS,
     ];
 
     /** Whether the workspace may use this feature at all. */

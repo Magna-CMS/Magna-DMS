@@ -16,9 +16,11 @@ use Magna\Users\User;
  */
 final class FolderService
 {
-    public function create(string $workspaceId, ?Folder $parent, string $name, User $actor): Folder
+    /** @param  array<string, mixed>  $metadata  description, status, starts_at, expires_at */
+    public function create(string $workspaceId, ?Folder $parent, string $name, User $actor, array $metadata = []): Folder
     {
         return Folder::acrossAllWorkspaces()->create([
+            ...$metadata,
             'workspace_id' => $workspaceId,
             'parent_id' => $parent?->id,
             'name' => $name,
@@ -29,9 +31,11 @@ final class FolderService
         ]);
     }
 
-    public function rename(Folder $folder, string $name): Folder
+    /** @param  array<string, mixed>  $metadata */
+    public function rename(Folder $folder, string $name, array $metadata = []): Folder
     {
         $folder->name = $name;
+        $folder->fill($metadata);
 
         if ($folder->parent_id === null && $folder->client_ref !== null) {
             $folder->client_name = $name;

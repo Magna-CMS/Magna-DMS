@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Magna\Auth\PermissionRegistry;
 use Magna\Contracts\MediaSource;
+use Magna\Contracts\RegistersCommands;
 use Magna\Contracts\RegistersMediaSources;
 use Magna\Contracts\RegistersSettingsPages;
+use Magna\Dms\Console\ExpiryScanCommand;
 use Magna\Dms\Contracts\ClientFolders;
 use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Contracts\ManagedFolderStorage;
@@ -35,7 +37,7 @@ use Magna\Plugins\Plugin;
  * workspace, which role), Entitlements (plans as data), WorkspaceLinker (a host
  * record's workspace) and ClientFolders (per-client folder trees).
  */
-class MagnaDmsPlugin extends Plugin implements RegistersMediaSources, RegistersSettingsPages
+class MagnaDmsPlugin extends Plugin implements RegistersCommands, RegistersMediaSources, RegistersSettingsPages
 {
     public function register(): void
     {
@@ -75,6 +77,12 @@ class MagnaDmsPlugin extends Plugin implements RegistersMediaSources, RegistersS
     public function mediaSources(): array
     {
         return [new DocumentsMediaSource];
+    }
+
+    /** @return list<class-string> */
+    public function commands(): array
+    {
+        return [ExpiryScanCommand::class];
     }
 
     /** @return list<class-string> */

@@ -11,6 +11,7 @@ use Magna\Dms\Http\Requests\FolderRequest;
 use Magna\Dms\Http\Resources\FolderResource;
 use Magna\Dms\Models\Folder;
 use Magna\Dms\Services\DocumentAccess;
+use Magna\Dms\Services\FolderOverview;
 use Magna\Dms\Services\FolderService;
 use Magna\Dms\Support\AssignmentPermission;
 use Symfony\Component\HttpFoundation\Response;
@@ -62,18 +63,18 @@ final class FolderController extends DmsController
             $workspaceId = $parent->workspace_id;
         }
 
-        $folder = $folders->create($workspaceId, $parent, $request->name(), $user);
+        $folder = $folders->create($workspaceId, $parent, $request->name(), $user, $request->metadata());
         $this->rememberPermissions($request, $access, [$folder]);
 
         return FolderResource::make($folder)->response()->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function show(Request $request, Folder $folder, DocumentAccess $access): FolderResource
+    public function show(Request $request, Folder $folder, DocumentAccess $access, FolderOverview $overview): FolderResource
     {
         $access->authorize($this->actor($request), $folder, AssignmentPermission::View);
         $this->rememberPermissions($request, $access, [$folder]);
 
-        return FolderResource::make($folder)->additional(['breadcrumbs' => $access->breadcrumbs($folder)]);
+        return FolderResource::make($folder)->additional(['breadcrumbs' => $access->breadcrumbs($folder), 'overview' => $overview->for($folder)]);
     }
 
     public function update(FolderRequest $request, Folder $folder, DocumentAccess $access, FolderService $folders): FolderResource
@@ -82,7 +83,7 @@ final class FolderController extends DmsController
 
         $this->rememberPermissions($request, $access, [$folder]);
 
-        return FolderResource::make($folders->rename($folder, $request->name()));
+        return FolderResource::make($folders->rename($folder, $request->name(), $request->metadata()));
     }
 
     public function destroy(Request $request, Folder $folder, DocumentAccess $access, FolderService $folders): JsonResponse

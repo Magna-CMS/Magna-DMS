@@ -21,6 +21,8 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
  * @property string $document_type
  * @property string|null $current_version_id
  * @property string|null $uploaded_by
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $expiry_notified_at
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -41,7 +43,24 @@ class Document extends Model
         'document_type',
         'current_version_id',
         'uploaded_by',
+        'expires_at',
     ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['expires_at' => 'date', 'expiry_notified_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // A new date is a new expiry: the host should hear of it again.
+        static::saving(static function (self $document): void {
+            if ($document->isDirty('expires_at') && ! $document->isDirty('expiry_notified_at')) {
+                $document->expiry_notified_at = null;
+            }
+        });
+    }
 
     /** @return BelongsTo<Folder, $this> */
     public function folder(): BelongsTo

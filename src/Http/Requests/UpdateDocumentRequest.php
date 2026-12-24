@@ -19,12 +19,13 @@ final class UpdateDocumentRequest extends FormRequest
         return [
             'title' => ['sometimes', 'required', 'string', 'max:250'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
         ];
     }
 
     /** @return array<string, mixed> */
     public function payload(): array
     {
-        return $this->safe()->only(['title', 'description']);
+        return $this->safe()->only(['title', 'description', 'expires_at']);
     }
 }

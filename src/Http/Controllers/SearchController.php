@@ -7,35 +7,34 @@ namespace Magna\Dms\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Magna\Dms\Http\Resources\DocumentResource;
-use Magna\Dms\Models\Document;
+use Magna\Dms\Http\Resources\FolderResource;
 use Magna\Dms\Services\DocumentAccess;
-use Magna\Dms\Support\AssignmentPermission;
+use Magna\Dms\Services\Visibility;
+use Magna\Dms\Services\WorkspaceSearch;
 
-/** Quick open by title. Scoped to the workspace, then filtered by what the caller may view. */
+/**
+ * Quick open by name or description. `data` stays the matching documents (what
+ * older clients read); `folders` carries the matching folders beside it. Only
+ * what the caller may see is searched; `client_ref` narrows to one client.
+ */
 final class SearchController extends DmsController
 {
-    public function __invoke(Request $request, DocumentAccess $access): AnonymousResourceCollection
+    public function __invoke(Request $request, DocumentAccess $access, Visibility $visibility, WorkspaceSearch $search): AnonymousResourceCollection
     {
         $user = $this->actor($request);
         $workspaceId = $access->workspaceIdFor($user);
         $term = trim((string) $request->query('q', ''));
+        $clientRef = $request->query('client_ref');
 
-        if ($workspaceId === null || mb_strlen($term) < 2) {
-            return DocumentResource::collection(collect());
+        if ($workspaceId === null) {
+            return DocumentResource::collection(collect())->additional(['folders' => []]);
         }
 
-        $like = '%'.addcslashes($term, '%_\\').'%';
+        $found = $search->run($visibility->for($user, $workspaceId), $term, is_string($clientRef) && $clientRef !== '' ? $clientRef : null);
 
-        $hits = Document::acrossAllWorkspaces()
-            ->where('workspace_id', $workspaceId)
-            ->where('title', 'like', $like)
-            ->orderBy('title')
-            ->limit(100)
-            ->get()
-            ->filter(fn (Document $document): bool => $access->can($user, $document, AssignmentPermission::View))
-            ->take(25)
-            ->values();
+        $this->rememberPermissions($request, $access, [...$found['documents'], ...$found['folders']]);
 
-        return DocumentResource::collection($hits);
+        return DocumentResource::collection($found['documents'])
+            ->additional(['folders' => FolderResource::collection($found['folders'])->resolve($request)]);
     }
 }

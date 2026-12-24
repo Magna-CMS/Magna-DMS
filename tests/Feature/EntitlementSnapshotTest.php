@@ -27,7 +27,7 @@ it('reports a full plan on the default plan', function (): void {
     $snapshot = app(EntitlementSnapshot::class)->forWorkspace($this->workspace->id);
 
     expect($snapshot['enabled'])->toBeTrue()
-        ->and($snapshot['features'])->toBe(['documents' => true, 'comments' => true, 'sync' => true, 'shared_workspaces' => true])
+        ->and($snapshot['features'])->toBe(['documents' => true, 'comments' => true, 'sync' => true, 'shared_workspaces' => true, 'folder_grants' => true])
         ->and($snapshot['limits'])->toBe(['files' => null, 'storage_mb' => null, 'storage_bytes' => null])
         ->and($snapshot['within_quota'])->toBeTrue();
 });
@@ -37,7 +37,7 @@ it('reports a free plan as nothing at all', function (): void {
 
     $features = app(EntitlementSnapshot::class)->forWorkspace($this->workspace->id)['features'];
 
-    expect($features)->toBe(['documents' => false, 'comments' => false, 'sync' => false, 'shared_workspaces' => false]);
+    expect($features)->toBe(['documents' => false, 'comments' => false, 'sync' => false, 'shared_workspaces' => false, 'folder_grants' => false]);
 });
 
 it('carries per-feature grants and limits, found by the host record', function (): void {
@@ -46,7 +46,7 @@ it('carries per-feature grants and limits, found by the host record', function (
 
     $snapshot = app(EntitlementSnapshot::class)->forLink('practice', 'p-1');
 
-    expect($snapshot['features'])->toBe(['documents' => true, 'comments' => true, 'sync' => false, 'shared_workspaces' => false])
+    expect($snapshot['features'])->toBe(['documents' => true, 'comments' => true, 'sync' => false, 'shared_workspaces' => false, 'folder_grants' => false])
         ->and($snapshot['limits'])->toBe(['files' => 50, 'storage_mb' => 100, 'storage_bytes' => 104857600])
         ->and(app(EntitlementSnapshot::class)->forLink('practice', 'missing'))->toBeNull();
 });

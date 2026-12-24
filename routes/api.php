@@ -9,10 +9,13 @@ use Magna\Dms\Http\Controllers\CommentController;
 use Magna\Dms\Http\Controllers\DocumentController;
 use Magna\Dms\Http\Controllers\DownloadController;
 use Magna\Dms\Http\Controllers\EntitlementController;
+use Magna\Dms\Http\Controllers\ExpiringController;
 use Magna\Dms\Http\Controllers\FolderController;
 use Magna\Dms\Http\Controllers\MeController;
 use Magna\Dms\Http\Controllers\RecycleBinController;
+use Magna\Dms\Http\Controllers\ReportController;
 use Magna\Dms\Http\Controllers\SearchController;
+use Magna\Dms\Http\Controllers\SummaryController;
 use Magna\Dms\Http\Controllers\UsageController;
 use Magna\Dms\Http\Controllers\VersionController;
 use Magna\Dms\Http\Controllers\WorkspaceController;
@@ -44,6 +47,7 @@ Route::middleware('magna.api:management')->group(function (): void {
 
     // What the plan allows. Not behind dms.entitled: a workspace with no plan reads this to learn its upsell.
     Route::get('/workspaces/{workspace}/entitlements', EntitlementController::class)->name('dms.workspaces.entitlements');
+    Route::get('/workspaces/{workspace}/summary', SummaryController::class)->name('dms.workspaces.summary');
     Route::get('/workspaces/{workspace}/members', [WorkspaceMemberController::class, 'index'])->name('dms.workspaces.members.index');
     Route::post('/workspaces/{workspace}/members', [WorkspaceMemberController::class, 'store'])->name('dms.workspaces.members.store');
     Route::put('/workspaces/{workspace}/members/{userId}', [WorkspaceMemberController::class, 'update'])->name('dms.workspaces.members.update');
@@ -52,6 +56,8 @@ Route::middleware('magna.api:management')->group(function (): void {
 
 Route::middleware(['magna.api:management', 'dms.entitled'])->group(function (): void {
     Route::get('/usage', UsageController::class)->name('dms.usage');
+    Route::get('/expiring', ExpiringController::class)->name('dms.expiring');
+    Route::get('/reports', ReportController::class)->name('dms.reports');
 
     Route::get('/clients', [ClientController::class, 'index'])->name('dms.clients.index');
     Route::post('/clients', [ClientController::class, 'store'])->name('dms.clients.store');

@@ -6,6 +6,7 @@ namespace Magna\Dms\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Http\Requests\StoreAssignmentRequest;
 use Magna\Dms\Models\Assignment;
 use Magna\Dms\Models\Document;
@@ -23,9 +24,9 @@ final class AssignmentController extends DmsController
         return $this->index($request, $folder, $access, $assignments);
     }
 
-    public function folderStore(StoreAssignmentRequest $request, Folder $folder, DocumentAccess $access, AssignmentService $assignments): JsonResponse
+    public function folderStore(StoreAssignmentRequest $request, Folder $folder, DocumentAccess $access, AssignmentService $assignments, Entitlements $entitlements): JsonResponse
     {
-        return $this->store($request, $folder, $access, $assignments);
+        return $this->store($request, $folder, $access, $assignments, $entitlements);
     }
 
     public function folderDestroy(Request $request, Folder $folder, string $userId, DocumentAccess $access, AssignmentService $assignments): JsonResponse
@@ -38,9 +39,9 @@ final class AssignmentController extends DmsController
         return $this->index($request, $document, $access, $assignments);
     }
 
-    public function documentStore(StoreAssignmentRequest $request, Document $document, DocumentAccess $access, AssignmentService $assignments): JsonResponse
+    public function documentStore(StoreAssignmentRequest $request, Document $document, DocumentAccess $access, AssignmentService $assignments, Entitlements $entitlements): JsonResponse
     {
-        return $this->store($request, $document, $access, $assignments);
+        return $this->store($request, $document, $access, $assignments, $entitlements);
     }
 
     public function documentDestroy(Request $request, Document $document, string $userId, DocumentAccess $access, AssignmentService $assignments): JsonResponse
@@ -55,12 +56,20 @@ final class AssignmentController extends DmsController
         return response()->json(['data' => $assignments->forNode($node)->map(fn (Assignment $a): array => $this->row($a))->all()]);
     }
 
-    private function store(StoreAssignmentRequest $request, Folder|Document $node, DocumentAccess $access, AssignmentService $assignments): JsonResponse
+    private function store(StoreAssignmentRequest $request, Folder|Document $node, DocumentAccess $access, AssignmentService $assignments, Entitlements $entitlements): JsonResponse
     {
         $user = $this->actor($request);
         $access->authorize($user, $node, AssignmentPermission::Manage);
 
-        $assignment = $assignments->assign($node, $request->userId(), $request->permission(), $user);
+        if (! $entitlements->allows($node->workspace_id, Entitlements::FEATURE_FOLDER_GRANTS)) {
+            return response()->json([
+                'message' => 'This workspace\'s plan does not include folder access grants.',
+                'reason' => 'not_entitled',
+                'feature' => Entitlements::FEATURE_FOLDER_GRANTS,
+            ], Response::HTTP_PAYMENT_REQUIRED);
+        }
+
+        $assignment = $assignments->assign($node, $request->userId(), $request->permission(), $user, $request->expiresAt());
 
         return response()->json(['data' => $this->row($assignment)], Response::HTTP_CREATED);
     }
@@ -79,7 +88,14 @@ final class AssignmentController extends DmsController
         return [
             'user_id' => $assignment->user_id,
             'permission' => $assignment->permission->value,
+            'role' => match ($assignment->permission) {
+                AssignmentPermission::View, AssignmentPermission::Upload => 'viewer',
+                AssignmentPermission::Edit => 'editor',
+                AssignmentPermission::Manage => 'manager',
+            },
             'assigned_by' => $assignment->assigned_by,
+            'expires_at' => $assignment->expires_at?->toIso8601String(),
+            'expired' => $assignment->expires_at !== null && $assignment->expires_at->isPast(),
         ];
     }
 }

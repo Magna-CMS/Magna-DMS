@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Magna\Dms\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Magna\Dms\Models\Assignment;
@@ -26,7 +27,11 @@ final class AssignmentService
         private readonly DocumentAccess $access,
     ) {}
 
-    /** @return Collection<int, Assignment> */
+    /**
+     * Every grant on the node, lapsed ones included so a manager can renew them.
+     *
+     * @return Collection<int, Assignment>
+     */
     public function forNode(Folder|Document $node): Collection
     {
         return Assignment::acrossAllWorkspaces()
@@ -38,7 +43,7 @@ final class AssignmentService
     }
 
     /** @throws ValidationException when the person is not a member of the workspace */
-    public function assign(Folder|Document $node, string $userId, AssignmentPermission $permission, User $actor): Assignment
+    public function assign(Folder|Document $node, string $userId, AssignmentPermission $permission, User $actor, ?Carbon $expiresAt = null): Assignment
     {
         $target = User::query()->find($userId);
 
@@ -56,6 +61,7 @@ final class AssignmentService
                 'workspace_id' => $node->workspace_id,
                 'permission' => $permission->value,
                 'assigned_by' => ModelId::of($actor),
+                'expires_at' => $expiresAt,
             ],
         );
 

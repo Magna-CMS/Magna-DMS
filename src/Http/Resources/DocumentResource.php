@@ -20,6 +20,7 @@ final class DocumentResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'document_type' => $this->document_type,
+            'expires_at' => $this->expires_at?->toDateString(),
             'current_version' => $this->whenLoaded('currentVersion', fn () => $this->currentVersion === null ? null : VersionResource::make($this->currentVersion)),
             'permission' => $this->permissionFor($request),
             'created_at' => $this->created_at?->toIso8601String(),

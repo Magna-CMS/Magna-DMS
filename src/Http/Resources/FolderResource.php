@@ -21,6 +21,10 @@ final class FolderResource extends JsonResource
             'system_key' => $this->system_key,
             'client_ref' => $this->client_ref,
             'client_name' => $this->client_name,
+            'description' => $this->description,
+            'status' => $this->status->value,
+            'starts_at' => $this->starts_at?->toDateString(),
+            'expires_at' => $this->expires_at?->toDateString(),
             'permission' => $this->permissionFor($request),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

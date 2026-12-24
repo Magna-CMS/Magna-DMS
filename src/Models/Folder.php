@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Magna\Dms\Support\FolderStatus;
 use Magna\Dms\Tenancy\BelongsToWorkspace;
 
 /**
@@ -20,6 +21,10 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
  * @property string|null $created_by
  * @property string|null $client_ref
  * @property string|null $client_name
+ * @property string|null $description
+ * @property FolderStatus $status
+ * @property Carbon|null $starts_at
+ * @property Carbon|null $expires_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -30,7 +35,16 @@ class Folder extends Model
 
     protected $table = 'dms_folders';
 
-    protected $fillable = ['workspace_id', 'parent_id', 'name', 'system_key', 'created_by', 'client_ref', 'client_name'];
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'active'];
+
+    protected $fillable = ['workspace_id', 'parent_id', 'name', 'system_key', 'created_by', 'client_ref', 'client_name', 'description', 'status', 'starts_at', 'expires_at'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['status' => FolderStatus::class, 'starts_at' => 'date', 'expires_at' => 'date'];
+    }
 
     /** @return BelongsTo<Folder, $this> */
     public function parent(): BelongsTo

@@ -5,6 +5,19 @@ All notable changes to Magna DMS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-24
+
+### Added
+
+- Folder metadata: `description`, `status`, `starts_at`, `expires_at`; document
+  `expires_at`. `GET /folders/{id}` adds an `overview` (people, subtree counts,
+  comment count).
+- Time-limited folder grants with `viewer`/`editor`/`manager` roles; an expired
+  grant is absent. New plan feature `documents.folder_grants`.
+- `GET /workspaces/{id}/summary`, `GET /expiring`, `GET /reports`; `/search` now
+  matches descriptions and folders and only searches what the caller can see.
+- `dms:expiry-scan` with `DocumentExpiring` and `GrantExpiring` events.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
