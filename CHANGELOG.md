@@ -5,6 +5,14 @@ All notable changes to Magna DMS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Web portal at `/dms`: a Vue single-page app for files, folders, versions,
+  sharing, people and the recycle bin, behind the Magna sign-in.
+- `GET /api/v1/dms/me`, folder breadcrumbs and per-resource `permission` fields.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
