@@ -69,6 +69,38 @@ it('saves the default plan from the screen as data', function (): void {
     expect(app(DmsSettings::class)->defaultPlan())->toBe(['enabled' => true, 'storage_mb' => 250, 'files' => 40, 'features' => null]);
 });
 
+it('keeps a restricted feature list when the plan is saved again', function (): void {
+    test()->actingAs(dmsAdmin('dms.plans.manage'));
+
+    Livewire::test(DocumentsPlansPage::class)
+        ->set('plan.features', ['documents.comments'])
+        ->call('saveDefaultPlan');
+
+    expect(app(DmsSettings::class)->defaultPlan()['features'])->toBe(['documents.comments']);
+
+    // Opening the page again and saving untouched must not widen it back to all.
+    Livewire::test(DocumentsPlansPage::class)
+        ->assertSet('plan.features', ['documents.comments'])
+        ->call('saveDefaultPlan');
+
+    expect(app(DmsSettings::class)->defaultPlan()['features'])->toBe(['documents.comments']);
+
+    Livewire::test(DocumentsPlansPage::class)
+        ->set('grant.workspace_id', ADMIN_WORKSPACE)
+        ->set('grant.features', ['documents.sync'])
+        ->call('saveGrant');
+
+    expect(QuotaGrant::query()->findOrFail(ADMIN_WORKSPACE)->features)->toBe(['documents.sync']);
+});
+
+it('stores every feature ticked as all, so later features come with the plan', function (): void {
+    test()->actingAs(dmsAdmin('dms.plans.manage'));
+
+    Livewire::test(DocumentsPlansPage::class)->call('saveDefaultPlan');
+
+    expect(app(DmsSettings::class)->defaultPlan()['features'])->toBeNull();
+});
+
 it('grants and revokes a workspace quota from the screen without any deploy', function (): void {
     test()->actingAs(dmsAdmin('dms.plans.manage'));
 

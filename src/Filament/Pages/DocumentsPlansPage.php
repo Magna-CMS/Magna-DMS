@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Magna\Dms\Filament\Pages;
 
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -14,6 +15,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Entitlements\PlanAdmin;
 use Magna\Dms\Models\QuotaGrant;
 use Magna\Dms\Services\DmsSettings;
@@ -58,8 +60,11 @@ class DocumentsPlansPage extends Page implements HasForms
     {
         Gate::authorize('dms.plans.manage');
 
-        $this->formNamed('defaultPlanForm')->fill(app(DmsSettings::class)->defaultPlan());
-        $this->formNamed('grantForm')->fill(['enabled' => true]);
+        $plan = app(DmsSettings::class)->defaultPlan();
+        $plan['features'] = $plan['features'] ?? Entitlements::OPTIONAL_FEATURES;
+
+        $this->formNamed('defaultPlanForm')->fill($plan);
+        $this->formNamed('grantForm')->fill($this->blankGrant());
     }
 
     public function defaultPlanForm(Schema $schema): Schema
@@ -73,6 +78,7 @@ class DocumentsPlansPage extends Page implements HasForms
                         Toggle::make('enabled')->label('Documents enabled for every workspace'),
                         TextInput::make('storage_mb')->label('Storage limit (MB)')->numeric()->minValue(0),
                         TextInput::make('files')->label('File limit')->numeric()->minValue(0),
+                        $this->featuresField(),
                     ]),
             ]);
     }
@@ -89,6 +95,7 @@ class DocumentsPlansPage extends Page implements HasForms
                         Toggle::make('enabled')->label('Documents enabled')->default(true),
                         TextInput::make('storage_mb')->label('Storage limit (MB)')->numeric()->minValue(0),
                         TextInput::make('files')->label('File limit')->numeric()->minValue(0),
+                        $this->featuresField(),
                         TextInput::make('note')->label('Note')->maxLength(500),
                     ]),
             ]);
@@ -104,6 +111,7 @@ class DocumentsPlansPage extends Page implements HasForms
             (bool) ($state['enabled'] ?? false),
             $this->limit($state['storage_mb'] ?? null),
             $this->limit($state['files'] ?? null),
+            $this->featuresFrom($state['features'] ?? null),
         );
 
         Notification::make()->title('Default plan saved')->success()->send();
@@ -124,9 +132,10 @@ class DocumentsPlansPage extends Page implements HasForms
             $this->limit($state['files'] ?? null),
             is_string($note) && $note !== '' ? $note : null,
             $user instanceof Model ? ModelId::of($user) : null,
+            $this->featuresFrom($state['features'] ?? null),
         );
 
-        $this->formNamed('grantForm')->fill(['enabled' => true]);
+        $this->formNamed('grantForm')->fill($this->blankGrant());
 
         Notification::make()->title('Grant saved')->success()->send();
     }
@@ -149,6 +158,39 @@ class DocumentsPlansPage extends Page implements HasForms
     private function formNamed(string $name): Schema
     {
         return $this->getSchema($name) ?? throw new \LogicException("Unknown form [{$name}].");
+    }
+
+    private function featuresField(): CheckboxList
+    {
+        return CheckboxList::make('features')
+            ->label('Optional features')
+            ->options([
+                Entitlements::FEATURE_COMMENTS => 'Comments',
+                Entitlements::FEATURE_SYNC => 'Sync',
+                Entitlements::FEATURE_SHARED_WORKSPACES => 'Shared workspaces',
+                Entitlements::FEATURE_FOLDER_GRANTS => 'Folder access grants',
+            ])
+            ->columns(2);
+    }
+
+    /** @return array<string, mixed> */
+    private function blankGrant(): array
+    {
+        return ['enabled' => true, 'features' => Entitlements::OPTIONAL_FEATURES];
+    }
+
+    /**
+     * Every box ticked is stored as null ("all", so features added later come
+     * with the plan); anything less is stored as the explicit list.
+     *
+     * @return list<string>|null
+     */
+    private function featuresFrom(mixed $value): ?array
+    {
+        $chosen = array_values(array_filter(is_array($value) ? $value : [], 'is_string'));
+        $known = array_values(array_intersect(Entitlements::OPTIONAL_FEATURES, $chosen));
+
+        return count($known) === count(Entitlements::OPTIONAL_FEATURES) ? null : $known;
     }
 
     private function limit(mixed $value): ?int

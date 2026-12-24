@@ -13,8 +13,27 @@ return new class extends Migration
      * tenant is whatever the bound TenantContext says it is, so a host that
      * brings its own tenancy can bind it without these tables changing.
      */
+    /** @var list<string> */
+    private const TABLES = [
+        'dms_workspaces', 'dms_workspace_members', 'dms_folders', 'dms_documents',
+        'dms_document_versions', 'dms_assignments', 'dms_access_log', 'dms_quota_grants', 'dms_settings',
+    ];
+
     public function up(): void
     {
+        // This migration runs once, on a database that has never held Magna DMS.
+        // A dms_* table already there belongs to another package that picked the
+        // same prefix; creating over it would fail half way, and dropping it
+        // would destroy someone else's data, so refuse before touching anything.
+        $taken = array_values(array_filter(self::TABLES, static fn (string $table): bool => Schema::hasTable($table)));
+
+        if ($taken !== []) {
+            throw new RuntimeException(
+                'Magna DMS cannot install: table(s) '.implode(', ', $taken).' already exist and were not created by it. '
+                .'Another package is using the dms_ prefix; remove or rename those tables, or uninstall the other package, then migrate again.'
+            );
+        }
+
         Schema::create('dms_workspaces', function (Blueprint $table): void {
             $table->ulid('id')->primary();
             $table->string('name', 200);
