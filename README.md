@@ -4,6 +4,8 @@
 
 # Magna DMS
 
+**[Website](https://magna.jrstudios.dev) · [Documentation](https://magna.jrstudios.dev/docs)**
+
 Document management for [Magna CMS](https://github.com/Magna-CMS/Magna): keep a
 team's files in nested folders, with version history, per-file permissions, a
 recycle bin, search and an audit log. It ships as a Magna plugin with a REST API
