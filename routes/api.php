@@ -97,6 +97,8 @@ Route::middleware(['magna.api:management', 'dms.entitled'])->group(function (): 
 Route::middleware(['magna.api:management', 'dms.entitled:documents.comments'])->group(function (): void {
     Route::get('/documents/{document}/comments', [CommentController::class, 'index'])->name('dms.documents.comments.index');
     Route::post('/documents/{document}/comments', [CommentController::class, 'store'])->name('dms.documents.comments.store');
+    Route::get('/folders/{folder}/comments', [CommentController::class, 'folderIndex'])->name('dms.folders.comments.index');
+    Route::post('/folders/{folder}/comments', [CommentController::class, 'folderStore'])->name('dms.folders.comments.store');
     Route::put('/comments/{comment}', [CommentController::class, 'update'])->name('dms.comments.update');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('dms.comments.destroy');
 });

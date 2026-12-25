@@ -7,8 +7,10 @@ namespace Magna\Dms\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Magna\Dms\Events\CommentPosted;
+use Magna\Dms\Events\FolderCommentPosted;
 use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
+use Magna\Dms\Models\Folder;
 use Magna\Dms\Models\WorkspaceMember;
 use Magna\Dms\Support\ModelId;
 use Magna\Dms\Tenancy\CurrentWorkspace;
@@ -42,13 +44,31 @@ final class CommentService
         return $comment;
     }
 
+    /** @param  list<string>  $mentions */
+    public function addToFolder(Folder $folder, string $body, User $author, array $mentions = []): Comment
+    {
+        $named = $this->namable($folder->workspace_id, $mentions, ModelId::of($author));
+
+        $comment = Comment::acrossAllWorkspaces()->create([
+            'workspace_id' => $folder->workspace_id,
+            'folder_id' => $folder->id,
+            'user_id' => ModelId::of($author),
+            'body' => $body,
+            'mentions' => $named,
+        ]);
+
+        FolderCommentPosted::dispatch($comment, $folder, $named);
+
+        return $comment;
+    }
+
     /**
      * Replaces the text and the people named. Only people not already named are
      * announced, so fixing a typo does not notify everyone again.
      *
      * @param  list<string>  $mentions
      */
-    public function rewrite(Comment $comment, Document $document, string $body, array $mentions): Comment
+    public function rewrite(Comment $comment, Document|Folder $node, string $body, array $mentions): Comment
     {
         $named = $this->namable($comment->workspace_id, $mentions, $comment->user_id);
         $fresh = array_values(array_diff($named, $comment->mentions ?? []));
@@ -56,7 +76,9 @@ final class CommentService
         $comment->forceFill(['body' => $body, 'mentions' => $named, 'edited_at' => Carbon::now()])->save();
 
         if ($fresh !== []) {
-            CommentPosted::dispatch($comment, $document, $fresh);
+            $node instanceof Document
+                ? CommentPosted::dispatch($comment, $node, $fresh)
+                : FolderCommentPosted::dispatch($comment, $node, $fresh);
         }
 
         return $comment;
@@ -67,6 +89,17 @@ final class CommentService
     {
         return Comment::acrossAllWorkspaces()
             ->where('document_id', $document->id)
+            ->with('author')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** @return Collection<int, Comment> oldest first */
+    public function forFolder(Folder $folder): Collection
+    {
+        return Comment::acrossAllWorkspaces()
+            ->where('folder_id', $folder->id)
             ->with('author')
             ->orderBy('created_at')
             ->orderBy('id')

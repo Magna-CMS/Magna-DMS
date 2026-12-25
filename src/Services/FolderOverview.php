@@ -42,7 +42,10 @@ final class FolderOverview
             'people' => $this->people($folder, $chain),
             'documents' => Document::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('folder_id', $subtree)->count(),
             'folders' => count($subtree) - 1,
-            'comments' => Comment::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('document_id', $documentIds)->count(),
+            'comments' => Comment::acrossAllWorkspaces()
+                ->where('workspace_id', $folder->workspace_id)
+                ->where(static fn ($q) => $q->whereIn('document_id', $documentIds)->orWhereIn('folder_id', $subtree))
+                ->count(),
         ];
     }
 

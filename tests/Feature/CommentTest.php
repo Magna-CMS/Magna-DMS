@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event;
 use Magna\Dms\Entitlements\PlanAdmin;
 use Magna\Dms\Events\CommentPosted;
+use Magna\Dms\Events\FolderCommentPosted;
 use Magna\Dms\Models\Assignment;
 use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
@@ -115,4 +116,45 @@ it('removes a document\'s comments when it is purged', function (): void {
     app(DocumentDeletionService::class)->purge($this->document, null, null);
 
     expect(Comment::acrossAllWorkspaces()->count())->toBe(0);
+});
+
+it('comments on a folder: post, list, rewrite, remove, counted in the overview', function (): void {
+    Event::fake([FolderCommentPosted::class]);
+
+    $id = $this->withToken($this->ownerToken)
+        ->postJson("/api/v1/dms/folders/{$this->folder->id}/comments", ['body' => 'Engagement letter signed'])
+        ->assertCreated()
+        ->assertJsonPath('data.folder_id', $this->folder->id)
+        ->assertJsonPath('data.document_id', null)
+        ->json('data.id');
+
+    Event::assertDispatched(FolderCommentPosted::class);
+
+    $this->withToken($this->ownerToken)->getJson("/api/v1/dms/folders/{$this->folder->id}/comments")
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
+    // Folder comments stay off the document thread.
+    $this->withToken($this->ownerToken)->getJson("/api/v1/dms/documents/{$this->document->id}/comments")
+        ->assertJsonCount(0, 'data');
+
+    $this->withToken($this->ownerToken)->getJson("/api/v1/dms/folders/{$this->folder->id}")
+        ->assertJsonPath('overview.comments', 1);
+
+    $this->withToken($this->ownerToken)->putJson("/api/v1/dms/comments/{$id}", ['body' => 'Letter signed 4 Jan'])
+        ->assertOk()
+        ->assertJsonPath('data.body', 'Letter signed 4 Jan');
+    $this->withToken($this->ownerToken)->deleteJson("/api/v1/dms/comments/{$id}")->assertOk();
+    expect(Comment::acrossAllWorkspaces()->count())->toBe(0);
+});
+
+it('hides a folder thread from a member without access and gates it on the plan feature', function (): void {
+    [, $member] = dmsMember(COMMENT_WS, WorkspaceRole::Member);
+
+    $this->withToken($member)->getJson("/api/v1/dms/folders/{$this->folder->id}/comments")->assertNotFound();
+
+    dmsGrant(COMMENT_WS);
+    app(PlanAdmin::class)->grant(COMMENT_WS, true, null, null, null, null, []);
+    $this->withToken($this->ownerToken)
+        ->postJson("/api/v1/dms/folders/{$this->folder->id}/comments", ['body' => 'x'])
+        ->assertStatus(402);
 });

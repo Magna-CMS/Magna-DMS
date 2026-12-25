@@ -23,6 +23,7 @@ final class CommentResource extends JsonResource
         return [
             'id' => $this->id,
             'document_id' => $this->document_id,
+            'folder_id' => $this->folder_id,
             'body' => $this->body,
             'author' => $author instanceof User ? ['id' => $this->user_id, 'name' => $author->name] : null,
             'mentions' => $this->mentioned(),

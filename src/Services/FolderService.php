@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Magna\Dms\Services;
 
 use Illuminate\Validation\ValidationException;
+use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
 use Magna\Dms\Models\Folder;
 use Magna\Dms\Support\ModelId;
@@ -56,6 +57,7 @@ final class FolderService
             throw ValidationException::withMessages(['folder' => 'A folder must be empty before it is removed.']);
         }
 
+        Comment::acrossAllWorkspaces()->where('folder_id', $folder->id)->delete();
         $folder->delete();
     }
 }

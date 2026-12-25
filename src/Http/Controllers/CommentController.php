@@ -12,6 +12,7 @@ use Magna\Dms\Http\Requests\CommentRequest;
 use Magna\Dms\Http\Resources\CommentResource;
 use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
+use Magna\Dms\Models\Folder;
 use Magna\Dms\Services\CommentService;
 use Magna\Dms\Services\DocumentAccess;
 use Magna\Dms\Support\AssignmentPermission;
@@ -19,7 +20,7 @@ use Magna\Users\User;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Staff comments on a document. Anyone who can see the document may read and
+ * Staff comments on a document or a folder. Anyone who can see the document may read and
  * post — a view-only person commenting is the point — but only the author
  * rewrites a comment, and the author or a workspace owner/admin removes it.
  */
@@ -47,16 +48,38 @@ final class CommentController extends DmsController
         return CommentResource::make($comment)->response()->setStatusCode(Response::HTTP_CREATED);
     }
 
+    public function folderIndex(Request $request, Folder $folder, DocumentAccess $access, CommentService $comments): AnonymousResourceCollection
+    {
+        $user = $this->actor($request);
+        $access->authorize($user, $folder, AssignmentPermission::View);
+
+        $thread = $comments->forFolder($folder);
+        $this->rememberAbilities($request, $comments, $user, $thread->all());
+
+        return CommentResource::collection($thread);
+    }
+
+    public function folderStore(CommentRequest $request, Folder $folder, DocumentAccess $access, CommentService $comments): JsonResponse
+    {
+        $user = $this->actor($request);
+        $access->authorize($user, $folder, AssignmentPermission::View);
+
+        $comment = $comments->addToFolder($folder, $request->body(), $user, $request->mentions())->load('author');
+        $this->rememberAbilities($request, $comments, $user, [$comment]);
+
+        return CommentResource::make($comment)->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
     public function update(CommentRequest $request, string $comment, DocumentAccess $access, CommentService $comments): CommentResource
     {
         $user = $this->actor($request);
-        [$model, $document] = $this->resolve($user, $comment, $access);
+        [$model, $node] = $this->resolve($user, $comment, $access);
 
         if (! $comments->canEdit($user, $model)) {
             throw new AuthorizationException('Only the author may edit a comment.');
         }
 
-        $comments->rewrite($model, $document, $request->body(), $request->mentions());
+        $comments->rewrite($model, $node, $request->body(), $request->mentions());
         $this->rememberAbilities($request, $comments, $user, [$model->load('author')]);
 
         return CommentResource::make($model);
@@ -77,17 +100,19 @@ final class CommentController extends DmsController
     }
 
     /**
-     * The comment and its document, 404 unless the caller can see the document.
+     * The comment and the document or folder it sits on, 404 unless the caller can see it.
      *
-     * @return array{Comment, Document}
+     * @return array{Comment, Document|Folder}
      */
     private function resolve(User $user, string $id, DocumentAccess $access): array
     {
         $comment = Comment::acrossAllWorkspaces()->findOrFail($id);
-        $document = Document::acrossAllWorkspaces()->withTrashed()->findOrFail($comment->document_id);
-        $access->authorize($user, $document, AssignmentPermission::View);
+        $node = $comment->folder_id !== null
+            ? Folder::acrossAllWorkspaces()->findOrFail($comment->folder_id)
+            : Document::acrossAllWorkspaces()->withTrashed()->findOrFail($comment->document_id);
+        $access->authorize($user, $node, AssignmentPermission::View);
 
-        return [$comment, $document];
+        return [$comment, $node];
     }
 
     /** @param  iterable<Comment>  $thread */

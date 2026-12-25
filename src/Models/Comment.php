@@ -12,11 +12,12 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
 use Magna\Users\User;
 
 /**
- * A staff note on a document.
+ * A staff note on a document or on a folder.
  *
  * @property string $id
  * @property string $workspace_id
- * @property string $document_id
+ * @property string|null $document_id
+ * @property string|null $folder_id
  * @property string|null $user_id
  * @property string $body
  * @property list<string>|null $mentions
@@ -31,7 +32,7 @@ class Comment extends Model
 
     protected $table = 'dms_comments';
 
-    protected $fillable = ['workspace_id', 'document_id', 'user_id', 'body', 'mentions', 'edited_at'];
+    protected $fillable = ['workspace_id', 'document_id', 'folder_id', 'user_id', 'body', 'mentions', 'edited_at'];
 
     /** @return array<string, string> */
     protected function casts(): array
