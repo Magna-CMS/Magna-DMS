@@ -7,7 +7,6 @@ namespace Magna\Dms\Services;
 use Illuminate\Database\Eloquent\Builder;
 use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Entitlements\UsageReport;
-use Magna\Dms\Models\AccessLogEntry;
 use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
 use Magna\Users\User;
@@ -37,6 +36,7 @@ final class WorkspaceSummary
         private readonly UsageReport $usage,
         private readonly Entitlements $entitlements,
         private readonly UserNames $names,
+        private readonly RecentActivity $recent,
     ) {}
 
     /** @return Summary */
@@ -61,36 +61,9 @@ final class WorkspaceSummary
                 'bytes_limit' => $storageMb === null ? null : $storageMb * 1024 * 1024,
             ],
             'expiring_soon' => $this->expiring->within($visible, self::EXPIRY_DAYS, 5),
-            'recent_activity' => $this->activity($workspaceId, $documentIds, $visible->all),
+            'recent_activity' => $this->recent->for($workspaceId, $visible->all ? null : $documentIds),
             'recent_comments' => $this->comments($workspaceId, $documentIds, $visible->all),
         ];
-    }
-
-    /**
-     * @param  Builder<Document>  $documentIds
-     * @return list<array<string, mixed>>
-     */
-    private function activity(string $workspaceId, $documentIds, bool $all): array
-    {
-        $entries = AccessLogEntry::acrossAllWorkspaces()
-            ->where('workspace_id', $workspaceId)
-            ->where('action', '!=', AccessLogger::VIEW)
-            ->when(! $all, static fn ($q) => $q->whereIn('document_id', $documentIds))
-            ->orderByDesc('created_at')
-            ->limit(10)
-            ->get();
-
-        $titles = Document::acrossAllWorkspaces()->withTrashed()->whereIn('id', $entries->pluck('document_id')->filter()->all())->pluck('title', 'id')->all();
-        $people = $this->names->for($entries->pluck('user_id')->all());
-
-        return array_values($entries->map(static fn (AccessLogEntry $e): array => [
-            'action' => $e->action,
-            'document_id' => $e->document_id,
-            'document_title' => $e->document_id === null ? null : ($titles[$e->document_id] ?? null),
-            'user_id' => $e->user_id,
-            'user_name' => $e->user_id === null ? null : ($people[$e->user_id] ?? null),
-            'at' => $e->created_at?->toIso8601String(),
-        ])->all());
     }
 
     /**

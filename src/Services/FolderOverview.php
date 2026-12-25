@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Magna\Dms\Services;
 
-use Illuminate\Database\Eloquent\Builder;
-use Magna\Dms\Models\AccessLogEntry;
 use Magna\Dms\Models\Assignment;
 use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
@@ -19,12 +17,11 @@ use Magna\Dms\Support\AssignableType;
  */
 final class FolderOverview
 {
-    private const ACTIVITY_LIMIT = 10;
-
     public function __construct(
         private readonly DocumentAccess $access,
         private readonly FolderTree $tree,
         private readonly UserNames $names,
+        private readonly RecentActivity $recent,
     ) {}
 
     /**
@@ -53,37 +50,8 @@ final class FolderOverview
                 ->where('workspace_id', $folder->workspace_id)
                 ->where(static fn ($q) => $q->whereIn('document_id', $documentIds)->orWhereIn('folder_id', $subtree))
                 ->count(),
-            'recent_activity' => $this->activity($folder->workspace_id, $documentIds),
+            'recent_activity' => $this->recent->for($folder->workspace_id, $documentIds),
         ];
-    }
-
-    /**
-     * The last changes to documents under the folder; plain views are not news.
-     *
-     * @param  Builder<Document>  $documentIds
-     * @return list<array{action: string, document_id: string|null, document_title: string|null, user_id: string|null, user_name: string|null, at: string|null}>
-     */
-    private function activity(string $workspaceId, $documentIds): array
-    {
-        $entries = AccessLogEntry::acrossAllWorkspaces()
-            ->where('workspace_id', $workspaceId)
-            ->where('action', '!=', AccessLogger::VIEW)
-            ->whereIn('document_id', $documentIds)
-            ->orderByDesc('created_at')
-            ->limit(self::ACTIVITY_LIMIT)
-            ->get();
-
-        $titles = Document::acrossAllWorkspaces()->withTrashed()->whereIn('id', $entries->pluck('document_id')->filter()->all())->pluck('title', 'id')->all();
-        $people = $this->names->for($entries->pluck('user_id')->all());
-
-        return array_values($entries->map(static fn (AccessLogEntry $e): array => [
-            'action' => $e->action,
-            'document_id' => $e->document_id,
-            'document_title' => is_string($title = $titles[$e->document_id] ?? null) ? $title : null,
-            'user_id' => $e->user_id,
-            'user_name' => $e->user_id === null ? null : ($people[$e->user_id] ?? null),
-            'at' => $e->created_at?->toIso8601String(),
-        ])->all());
     }
 
     /**
