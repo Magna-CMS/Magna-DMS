@@ -5,6 +5,23 @@ All notable changes to Magna DMS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-25
+
+### Added
+
+- Folder comments: `GET`/`POST /folders/{folder}/comments`, gated on `documents.comments`
+  like document comments; edit and remove reuse `PUT`/`DELETE /comments/{comment}`.
+  `dms_comments` gains a nullable `folder_id` (and `document_id` becomes nullable).
+  A comment now carries `folder_id` beside `document_id`. New `FolderCommentPosted` event.
+- Folder overview (`GET /folders/{folder}`, `overview`): `documents_direct` and
+  `recent_activity` (last 10 non-view log entries under the folder); `comments` now
+  counts folder comments too.
+- `GET /clients/{client_ref}/overview`: `since` (earliest folder `starts_at`), `folders`,
+  `documents`, `storage_bytes`, `last_activity_at` and `expiring_soon` (30 days) for the
+  client subtree.
+
+Includes the 1.3.1 fixes (plans-page feature list, `dms_*` table-collision guard).
+
 ## [1.3.1] - 2026-12-25
 
 ### Fixed

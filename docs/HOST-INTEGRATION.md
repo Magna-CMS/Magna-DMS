@@ -62,6 +62,11 @@ sends no notifications: it fires `Magna\Dms\Events\CommentPosted`
 (`$comment`, `$document`, `$mentioned` = member ids newly named) and the host
 delivers however it likes.
 
+Folders take comments too (1.4.0): `GET`/`POST /folders/{folder}/comments`, same
+`documents.comments` gate and the same `PUT`/`DELETE /comments/{id}` to edit or remove.
+A comment has either `document_id` or `folder_id` set. A host listens for
+`FolderCommentPosted` (`comment`, `folder`, `mentioned`) as it does for `CommentPosted`.
+
 ## 4. Entitlements
 
 One shape answers "what can this workspace's plan do". In process:
@@ -186,6 +191,18 @@ items within 30 days; `recent_activity` leaves out plain views.
   restricted to what the caller may open. `client_ref` limits to one client.
 - `GET /reports?days=30` (owner/admin) - `storage_by_client` (documents and
   bytes per top-level folder) and `activity` (`by_action`, `by_day`).
+
+### Folder and client overviews (1.4.0)
+
+`GET /folders/{folder}` returns an `overview`: `people`, `documents` (whole subtree),
+`documents_direct`, `folders` (descendants), `comments` (documents and folders in the
+subtree) and `recent_activity` (last 10 non-view entries: `action`, `document_id`,
+`document_title`, `user_id`, `user_name`, `at`).
+
+`GET /clients/{client_ref}/overview` returns `data`: `client_ref`, `name`, `folder_id`,
+`since` (earliest `starts_at` under the client, or null), `folders`, `documents`,
+`storage_bytes`, `last_activity_at` and `expiring_soon` (documents and folders expiring
+within 30 days). 404 when the client is unknown or the caller has no access.
 
 ### Events (the DMS notifies nobody itself)
 
