@@ -74,6 +74,8 @@ it('shows a project overview with people, counts and comments', function (): voi
     $this->withToken($this->ownerToken)->getJson("/api/v1/dms/folders/{$this->client}")
         ->assertOk()
         ->assertJsonPath('overview.documents', 1)
+        ->assertJsonPath('overview.documents_direct', 0)
+        ->assertJsonPath('overview.recent_activity.0.action', 'upload')
         ->assertJsonPath('overview.folders', 1)
         ->assertJsonPath('overview.comments', 1)
         ->assertJsonPath('overview.people.0.role', 'editor')
@@ -209,4 +211,27 @@ it('reports storage per client and activity for admins only', function (): void 
 
     pageGrant($this->client, ['role' => 'manager']);
     $this->withToken($this->memberToken)->getJson('/api/v1/dms/reports')->assertForbidden();
+});
+
+it('summarises a client: subtree counts, storage, since date, last activity and expiring items', function (): void {
+    Document::acrossAllWorkspaces()->whereKey($this->doc)->update(['expires_at' => now()->addDays(5)->toDateString()]);
+
+    $this->withToken($this->ownerToken)->getJson('/api/v1/dms/clients/c-1/overview')
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Acme Traders')
+        ->assertJsonPath('data.folder_id', $this->client)
+        ->assertJsonPath('data.since', '2026-04-01')
+        ->assertJsonPath('data.folders', 1)
+        ->assertJsonPath('data.documents', 1)
+        ->assertJsonPath('data.storage_bytes', 8 * 1024)
+        ->assertJsonPath('data.expiring_soon', 1)
+        ->assertJsonPath('data.last_activity_at', fn ($at) => is_string($at));
+});
+
+it('hides a client from a member without a grant and 404s an unknown one', function (): void {
+    $this->withToken($this->memberToken)->getJson('/api/v1/dms/clients/c-1/overview')->assertNotFound();
+    $this->withToken($this->ownerToken)->getJson('/api/v1/dms/clients/nope/overview')->assertNotFound();
+
+    pageGrant($this->client, ['role' => 'viewer']);
+    $this->withToken($this->memberToken)->getJson('/api/v1/dms/clients/c-1/overview')->assertOk()->assertJsonPath('data.documents', 1);
 });

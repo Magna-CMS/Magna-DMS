@@ -61,6 +61,7 @@ Route::middleware(['magna.api:management', 'dms.entitled'])->group(function (): 
 
     Route::get('/clients', [ClientController::class, 'index'])->name('dms.clients.index');
     Route::post('/clients', [ClientController::class, 'store'])->name('dms.clients.store');
+    Route::get('/clients/{client}/overview', [ClientController::class, 'overview'])->name('dms.clients.overview');
     Route::get('/folders', [FolderController::class, 'index'])->name('dms.folders.index');
     Route::post('/folders', [FolderController::class, 'store'])->name('dms.folders.store');
     Route::get('/folders/{folder}', [FolderController::class, 'show'])->name('dms.folders.show');
