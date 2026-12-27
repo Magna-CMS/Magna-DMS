@@ -35,8 +35,10 @@ final class Visibility
             return new VisibleNodes($workspaceId, false, [], []);
         }
 
+        $refs = $this->workspaces->allowedClientRefs($user, $workspaceId);
+
         if ($role->managesAll()) {
-            return new VisibleNodes($workspaceId, true, [], []);
+            return $refs === null ? new VisibleNodes($workspaceId, true, [], []) : $this->withoutOtherClients(new VisibleNodes($workspaceId, true, [], []), $refs);
         }
 
         $grants = Assignment::acrossAllWorkspaces()
@@ -56,7 +58,44 @@ final class Visibility
             }
         }
 
-        return new VisibleNodes($workspaceId, false, $this->tree->withDescendants($workspaceId, $folders), $documents);
+        $visible = new VisibleNodes($workspaceId, false, $this->tree->withDescendants($workspaceId, $folders), $documents);
+
+        return $refs === null ? $visible : $this->withoutOtherClients($visible, $refs);
+    }
+
+    /**
+     * Takes every client tree the person is not limited to out of what they see;
+     * top-level folders without a client reference stay.
+     *
+     * @param  list<string>  $allowedRefs
+     */
+    private function withoutOtherClients(VisibleNodes $visible, array $allowedRefs): VisibleNodes
+    {
+        $roots = Folder::acrossAllWorkspaces()->where('workspace_id', $visible->workspaceId)->whereNull('parent_id');
+        $forbiddenRoots = $this->ids((clone $roots)->whereNotNull('client_ref')->whereNotIn('client_ref', $allowedRefs));
+        $forbidden = $this->tree->withDescendants($visible->workspaceId, $forbiddenRoots);
+
+        if ($visible->all) {
+            $open = $this->ids((clone $roots)->whereNotIn('id', $forbiddenRoots));
+
+            return new VisibleNodes($visible->workspaceId, false, $this->tree->withDescendants($visible->workspaceId, $open), []);
+        }
+
+        $documents = $visible->documentIds === [] ? [] : $this->ids(Document::acrossAllWorkspaces()
+            ->where('workspace_id', $visible->workspaceId)
+            ->whereIn('id', $visible->documentIds)
+            ->whereNotIn('folder_id', $forbidden));
+
+        return new VisibleNodes($visible->workspaceId, false, array_values(array_diff($visible->folderIds, $forbidden)), $documents);
+    }
+
+    /**
+     * @param  Builder<Folder>|Builder<Document>  $query
+     * @return list<string>
+     */
+    private function ids(Builder $query): array
+    {
+        return array_values(array_filter($query->pluck('id')->all(), 'is_string'));
     }
 
     /**

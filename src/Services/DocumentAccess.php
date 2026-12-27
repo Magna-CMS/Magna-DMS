@@ -14,6 +14,7 @@ use Magna\Dms\Support\AssignableType;
 use Magna\Dms\Support\AssignmentPermission;
 use Magna\Dms\Support\ModelId;
 use Magna\Dms\Tenancy\CurrentWorkspace;
+use Magna\Dms\Tenancy\WorkspaceRole;
 use Magna\Users\User;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -50,6 +51,10 @@ final class DocumentAccess
         $role = $this->workspaces->roleIn($user, $workspaceId);
 
         if ($role === null) {
+            return null;
+        }
+
+        if (! $this->clientAllowed($user, $workspaceId, $node)) {
             return null;
         }
 
@@ -98,6 +103,21 @@ final class DocumentAccess
     }
 
     /**
+     * Owner / admin who is not limited to some clients: the recycle bin and
+     * the workspace-wide reports span every client, so a limited person is refused.
+     */
+    public function authorizeUnrestrictedAdmin(User $user): string
+    {
+        $workspaceId = $this->authorizeAdmin($user);
+
+        if ($this->workspaces->allowedClientRefs($user, $workspaceId) !== null) {
+            throw new AuthorizationException('Only a workspace owner or admin may do that.');
+        }
+
+        return $workspaceId;
+    }
+
+    /**
      * Top-level folders this user may open: all of them for a admin, and for
      * member the folders they were assigned, minus any already inside another
      * assigned folder.
@@ -118,6 +138,14 @@ final class DocumentAccess
             return new Collection;
         }
 
+        $roots = $this->unrestrictedRoots($user, $workspaceId, $role);
+
+        return $roots->filter(fn (Folder $folder): bool => $this->refAllowed($folder->client_ref, $this->workspaces->allowedClientRefs($user, $workspaceId)))->values();
+    }
+
+    /** @return Collection<int, Folder> */
+    private function unrestrictedRoots(User $user, string $workspaceId, WorkspaceRole $role): Collection
+    {
         if ($role->managesAll()) {
             return Folder::query()->where('workspace_id', $workspaceId)->whereNull('parent_id')->orderBy('name')->get();
         }
@@ -135,6 +163,22 @@ final class DocumentAccess
             ->get()
             ->reject(fn (Folder $folder): bool => $this->hasAssignedAncestor($folder, $assigned))
             ->values();
+    }
+
+    /** The client reference carried by the top-level folder this node sits under, if any. */
+    public function clientRefOf(Folder|Document $node): ?string
+    {
+        $folder = $node instanceof Document ? Folder::acrossAllWorkspaces()->find($node->folder_id) : $node;
+
+        if (! $folder instanceof Folder) {
+            return null;
+        }
+
+        $chain = $this->folderChain($folder);
+        $rootId = end($chain);
+        $root = $rootId === $folder->id ? $folder : Folder::acrossAllWorkspaces()->find($rootId);
+
+        return $root instanceof Folder ? $root->client_ref : null;
     }
 
     /**
@@ -180,6 +224,19 @@ final class DocumentAccess
         }
 
         return $crumbs;
+    }
+
+    private function clientAllowed(User $user, string $workspaceId, Folder|Document $node): bool
+    {
+        $allowed = $this->workspaces->allowedClientRefs($user, $workspaceId);
+
+        return $allowed === null || $this->refAllowed($this->clientRefOf($node), $allowed);
+    }
+
+    /** @param  list<string>|null  $allowed */
+    private function refAllowed(?string $ref, ?array $allowed): bool
+    {
+        return $allowed === null || $ref === null || in_array($ref, $allowed, true);
     }
 
     private function fromAssignments(User $user, Folder|Document $node): ?AssignmentPermission

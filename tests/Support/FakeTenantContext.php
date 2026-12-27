@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Magna\Dms\Contracts\RestrictsClientFolders;
 use Magna\Dms\Contracts\TenantContext;
 use Magna\Dms\Tenancy\WorkspaceRole;
 use Magna\Users\User;
@@ -12,8 +13,11 @@ use Magna\Users\User;
  * production). Loaded by dmsBoot() after the plugin is enabled, because the
  * plugin's autoloader is registered on enable.
  */
-final class FakeTenantContext implements TenantContext
+final class FakeTenantContext implements RestrictsClientFolders, TenantContext
 {
+    /** @var array<string, list<string>> user id to the only client refs they may open; absent means unlimited */
+    public array $limits = [];
+
     /** @var array<string, array<string, WorkspaceRole>> */
     public array $members = [];
 
@@ -36,5 +40,10 @@ final class FakeTenantContext implements TenantContext
     public function roleIn(User $user, string $workspaceId): ?WorkspaceRole
     {
         return $this->members[$workspaceId][(string) $user->getKey()] ?? null;
+    }
+
+    public function allowedClientRefs(User $user, string $workspaceId): ?array
+    {
+        return $this->limits[(string) $user->getKey()] ?? null;
     }
 }

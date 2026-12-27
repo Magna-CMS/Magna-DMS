@@ -5,6 +5,16 @@ All notable changes to Magna DMS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Contracts\RestrictsClientFolders`: optional companion to `TenantContext` that lets a
+  host limit a person to some clients. Folders, documents, downloads, versions, comments,
+  search, summary and expiring lists hide every other client's tree (404, as for another
+  workspace); the recycle bin and workspace reports refuse a limited person. No change for
+  a host that does not implement it.
+
 ## [1.4.0] - 2026-12-25
 
 ### Added

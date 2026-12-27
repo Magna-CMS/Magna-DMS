@@ -18,7 +18,7 @@ final class RecycleBinController extends DmsController
 {
     public function index(Request $request, DocumentAccess $access): AnonymousResourceCollection
     {
-        $workspaceId = $access->authorizeAdmin($this->actor($request));
+        $workspaceId = $access->authorizeUnrestrictedAdmin($this->actor($request));
 
         return DocumentResource::collection(
             Document::acrossAllWorkspaces()->onlyTrashed()->where('workspace_id', $workspaceId)->orderByDesc('deleted_at')->paginate(50)
@@ -28,7 +28,7 @@ final class RecycleBinController extends DmsController
     public function restore(Request $request, string $documentId, DocumentAccess $access, DocumentDeletionService $deletions): JsonResponse
     {
         $user = $this->actor($request);
-        $document = $this->trashed($documentId, $access->authorizeAdmin($user));
+        $document = $this->trashed($documentId, $access->authorizeUnrestrictedAdmin($user));
 
         $deletions->restore($document, ModelId::of($user), $request->ip());
 
@@ -38,7 +38,7 @@ final class RecycleBinController extends DmsController
     public function purge(Request $request, string $documentId, DocumentAccess $access, DocumentDeletionService $deletions): JsonResponse
     {
         $user = $this->actor($request);
-        $document = $this->trashed($documentId, $access->authorizeAdmin($user));
+        $document = $this->trashed($documentId, $access->authorizeUnrestrictedAdmin($user));
 
         $deletions->purge($document, ModelId::of($user), $request->ip());
 

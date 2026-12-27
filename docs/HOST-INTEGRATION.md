@@ -10,6 +10,20 @@ calls the contracts below, and every one of them can be rebound.
 | A folder tree per client | `Magna\Dms\Contracts\ClientFolders` | `Services\ClientFolderService` |
 | "What can this plan do" | `Magna\Dms\Entitlements\EntitlementSnapshot` over `Contracts\Entitlements` | `Entitlements\DataEntitlements` |
 | Which workspace a request is in | `Contracts\TenantContext` | `Tenancy\DatabaseTenantContext` |
+| Limit a person to some clients (optional) | `Contracts\RestrictsClientFolders`, implemented on the same class as `TenantContext` | none: nobody is limited |
+
+## Limiting a person to some clients
+
+A host that restricts people to their own clients implements
+`RestrictsClientFolders::allowedClientRefs(User $user, string $workspaceId): ?array`
+on its `TenantContext`. It returns the `client_ref` values the person may open,
+or `null` when they are not limited. The DMS asks on every request (nothing is
+cached across requests), then treats the top-level folder of any other client,
+and everything under it, exactly as a node of another workspace: 404 `Not found.`
+on read, download and write, and absent from listings, search, the summary and
+the expiring list. Top-level folders without a `client_ref` are never restricted.
+The recycle bin and the workspace reports span every client, so a limited person
+is refused them (403). A host that does not implement the interface changes nothing.
 
 ## 1. Workspace per host record
 
