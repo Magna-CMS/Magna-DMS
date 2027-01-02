@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
+use Magna\Dms\Contracts\ManagedFolderStorage;
+use Magna\Dms\Models\Folder;
+use Magna\Dms\Support\FolderPath;
+use Magna\Dms\Support\FolderSegment;
 use Magna\Dms\Tenancy\WorkspaceRole;
 use Magna\Testing\PluginTestCase;
 
@@ -117,4 +121,30 @@ it('leaves an owner and an unlimited person untouched', function (): void {
 
     $this->withToken($this->limitedToken)->getJson('/api/v1/dms/documents/'.$this->theirsDoc)->assertOk();
     $this->withToken($this->limitedToken)->getJson('/api/v1/dms/recycle-bin')->assertOk();
+});
+
+it('follows a client folder filed inside a shared system folder', function (): void {
+    $file = fn (string $ref): string => app(ManagedFolderStorage::class)->store(
+        new FolderPath(RESTRICT_WORKSPACE, [new FolderSegment('inbox', 'Inbox'), new FolderSegment('client:'.$ref, $ref, $ref), new FolderSegment('batch:'.$ref, 'Batch '.$ref)]),
+        UploadedFile::fake()->create($ref.'.pdf', 5, 'application/pdf'),
+    )->documentId;
+
+    $mine = $file('client-a');
+    $theirs = $file('client-b');
+    $inbox = Folder::acrossAllWorkspaces()->where('system_key', 'inbox')->firstOrFail();
+
+    $children = collect($this->withToken($this->limitedToken)->getJson('/api/v1/dms/folders?parent_id='.$inbox->id)->assertOk()->json('data'))->pluck('name')->all();
+    expect($children)->toBe(['client-a']);
+
+    $this->withToken($this->limitedToken)->getJson('/api/v1/dms/documents/'.$mine.'/download')->assertOk();
+    $this->withToken($this->limitedToken)->getJson('/api/v1/dms/documents/'.$theirs)->assertNotFound();
+    $this->withToken($this->limitedToken)->getJson('/api/v1/dms/documents/'.$theirs.'/download')->assertNotFound();
+
+    $overview = $this->withToken($this->limitedToken)->getJson('/api/v1/dms/folders/'.$inbox->id)->assertOk();
+    expect((string) $overview->getContent())->not->toContain('client-b');
+
+    $found = collect($this->withToken($this->limitedToken)->getJson('/api/v1/dms/search?q=client-')->assertOk()->json('data'))->pluck('id')->all();
+    expect($found)->toContain($mine)->not->toContain($theirs);
+
+    $this->withToken($this->ownerToken)->getJson('/api/v1/dms/documents/'.$theirs.'/download')->assertOk();
 });

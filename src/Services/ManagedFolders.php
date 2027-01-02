@@ -11,6 +11,7 @@ use Magna\Dms\Contracts\ManagedFolderStorage;
 use Magna\Dms\Models\Document;
 use Magna\Dms\Models\Folder;
 use Magna\Dms\Support\FolderPath;
+use Magna\Dms\Support\FolderSegment;
 use Magna\Dms\Support\StoredFile;
 
 /**
@@ -32,7 +33,7 @@ final class ManagedFolders implements ManagedFolderStorage
 
         foreach ($path->segments as $segment) {
             $keys[] = rawurlencode($segment->key);
-            $parentId = $this->systemFolder($path->workspaceId, $this->systemKey($keys), $segment->name, $parentId)->id;
+            $parentId = $this->systemFolder($path->workspaceId, $this->systemKey($keys), $segment, $parentId)->id;
         }
 
         return (string) $parentId;
@@ -70,19 +71,24 @@ final class ManagedFolders implements ManagedFolderStorage
         return strlen($key) > 150 ? 'h:'.hash('sha256', $key) : $key;
     }
 
-    private function systemFolder(string $workspaceId, string $key, string $name, ?string $parentId): Folder
+    private function systemFolder(string $workspaceId, string $key, FolderSegment $segment, ?string $parentId): Folder
     {
         $lookup = ['workspace_id' => $workspaceId, 'system_key' => $key];
         $existing = Folder::acrossAllWorkspaces()->where($lookup)->first();
 
         if ($existing instanceof Folder) {
+            if ($segment->clientRef !== null && $existing->client_ref === null) {
+                $existing->forceFill(['client_ref' => $segment->clientRef])->save();
+            }
+
             return $existing;
         }
 
         try {
             return Folder::acrossAllWorkspaces()->create($lookup + [
                 'parent_id' => $parentId,
-                'name' => Str::limit($name, 200, ''),
+                'name' => Str::limit($segment->name, 200, ''),
+                'client_ref' => $segment->clientRef,
             ]);
         } catch (QueryException $exception) {
             // Lost a race against a parallel upload creating the same folder.

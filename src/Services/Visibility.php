@@ -64,21 +64,20 @@ final class Visibility
     }
 
     /**
-     * Takes every client tree the person is not limited to out of what they see;
-     * top-level folders without a client reference stay.
+     * Takes every client tree the person is not limited to out of what they see,
+     * wherever it sits; folders that belong to no client stay.
      *
      * @param  list<string>  $allowedRefs
      */
     private function withoutOtherClients(VisibleNodes $visible, array $allowedRefs): VisibleNodes
     {
         $roots = Folder::acrossAllWorkspaces()->where('workspace_id', $visible->workspaceId)->whereNull('parent_id');
-        $forbiddenRoots = $this->ids((clone $roots)->whereNotNull('client_ref')->whereNotIn('client_ref', $allowedRefs));
-        $forbidden = $this->tree->withDescendants($visible->workspaceId, $forbiddenRoots);
+        $forbidden = $this->outsideClients($visible->workspaceId, $allowedRefs);
 
         if ($visible->all) {
-            $open = $this->ids((clone $roots)->whereNotIn('id', $forbiddenRoots));
+            $open = $this->tree->withDescendants($visible->workspaceId, $this->ids($roots));
 
-            return new VisibleNodes($visible->workspaceId, false, $this->tree->withDescendants($visible->workspaceId, $open), []);
+            return new VisibleNodes($visible->workspaceId, false, array_values(array_diff($open, $forbidden)), []);
         }
 
         $documents = $visible->documentIds === [] ? [] : $this->ids(Document::acrossAllWorkspaces()
@@ -87,6 +86,31 @@ final class Visibility
             ->whereNotIn('folder_id', $forbidden));
 
         return new VisibleNodes($visible->workspaceId, false, array_values(array_diff($visible->folderIds, $forbidden)), $documents);
+    }
+
+    /**
+     * The folders the person's client limit shuts them out of, descendants
+     * included; empty when they are not limited.
+     *
+     * @return list<string>
+     */
+    public function hiddenFolderIds(User $user, string $workspaceId): array
+    {
+        $refs = $this->workspaces->allowedClientRefs($user, $workspaceId);
+
+        return $refs === null ? [] : $this->outsideClients($workspaceId, $refs);
+    }
+
+    /**
+     * @param  list<string>  $allowedRefs
+     * @return list<string>
+     */
+    private function outsideClients(string $workspaceId, array $allowedRefs): array
+    {
+        return $this->tree->withDescendants($workspaceId, $this->ids(Folder::acrossAllWorkspaces()
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('client_ref')
+            ->whereNotIn('client_ref', $allowedRefs)));
     }
 
     /**

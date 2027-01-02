@@ -138,9 +138,7 @@ final class DocumentAccess
             return new Collection;
         }
 
-        $roots = $this->unrestrictedRoots($user, $workspaceId, $role);
-
-        return $roots->filter(fn (Folder $folder): bool => $this->refAllowed($folder->client_ref, $this->workspaces->allowedClientRefs($user, $workspaceId)))->values();
+        return $this->withinClientLimit($user, $workspaceId, $this->unrestrictedRoots($user, $workspaceId, $role));
     }
 
     /** @return Collection<int, Folder> */
@@ -165,7 +163,7 @@ final class DocumentAccess
             ->values();
     }
 
-    /** The client reference carried by the top-level folder this node sits under, if any. */
+    /** The client this node belongs to: the nearest folder at or above it that names one. */
     public function clientRefOf(Folder|Document $node): ?string
     {
         $folder = $node instanceof Document ? Folder::acrossAllWorkspaces()->find($node->folder_id) : $node;
@@ -174,11 +172,30 @@ final class DocumentAccess
             return null;
         }
 
-        $chain = $this->folderChain($folder);
-        $rootId = end($chain);
-        $root = $rootId === $folder->id ? $folder : Folder::acrossAllWorkspaces()->find($rootId);
+        foreach ($this->folderChain($folder) as $id) {
+            $ancestor = $id === $folder->id ? $folder : Folder::acrossAllWorkspaces()->find($id);
 
-        return $root instanceof Folder ? $root->client_ref : null;
+            if ($ancestor instanceof Folder && $ancestor->client_ref !== null) {
+                return $ancestor->client_ref;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Drops the folders of clients the person is not limited to. For listing the
+     * children of a folder already authorised: a shared or system folder can
+     * hold one folder per client.
+     *
+     * @param  Collection<int, Folder>  $folders
+     * @return Collection<int, Folder>
+     */
+    public function withinClientLimit(User $user, string $workspaceId, Collection $folders): Collection
+    {
+        $allowed = $this->workspaces->allowedClientRefs($user, $workspaceId);
+
+        return $folders->filter(fn (Folder $folder): bool => $this->refAllowed($folder->client_ref, $allowed))->values();
     }
 
     /**

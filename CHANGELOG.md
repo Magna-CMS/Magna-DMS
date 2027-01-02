@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   search, summary and expiring lists hide every other client's tree (404, as for another
   workspace); the recycle bin and workspace reports refuse a limited person. No change for
   a host that does not implement it.
+- `Support\FolderSegment` takes an optional `clientRef`, so a folder filed by another
+  plugin inside a shared or system folder belongs to that client. A client limit follows
+  the nearest folder that names a client, in child listings and folder overviews too.
 
 ## [1.4.0] - 2026-12-25
 

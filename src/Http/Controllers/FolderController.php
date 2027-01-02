@@ -44,6 +44,7 @@ final class FolderController extends DmsController
             ->where('parent_id', $parent->id)
             ->orderBy('name')
             ->get();
+        $children = $access->withinClientLimit($user, $parent->workspace_id, $children);
         $this->rememberPermissions($request, $access, $children);
 
         return FolderResource::collection($children);
@@ -71,10 +72,11 @@ final class FolderController extends DmsController
 
     public function show(Request $request, Folder $folder, DocumentAccess $access, FolderOverview $overview): FolderResource
     {
-        $access->authorize($this->actor($request), $folder, AssignmentPermission::View);
+        $user = $this->actor($request);
+        $access->authorize($user, $folder, AssignmentPermission::View);
         $this->rememberPermissions($request, $access, [$folder]);
 
-        return FolderResource::make($folder)->additional(['breadcrumbs' => $access->breadcrumbs($folder), 'overview' => $overview->for($folder)]);
+        return FolderResource::make($folder)->additional(['breadcrumbs' => $access->breadcrumbs($folder), 'overview' => $overview->for($folder, $user)]);
     }
 
     public function update(FolderRequest $request, Folder $folder, DocumentAccess $access, FolderService $folders): FolderResource

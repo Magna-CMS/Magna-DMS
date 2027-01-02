@@ -22,10 +22,12 @@ A host that restricts people to their own clients implements
 `RestrictsClientFolders::allowedClientRefs(User $user, string $workspaceId): ?array`
 on its `TenantContext`. It returns the `client_ref` values the person may open,
 or `null` when they are not limited. The DMS asks on every request (nothing is
-cached across requests), then treats the top-level folder of any other client,
+cached across requests), then treats any folder naming another client,
 and everything under it, exactly as a node of another workspace: 404 `Not found.`
 on read, download and write, and absent from listings, search, the summary and
-the expiring list. Top-level folders without a `client_ref` are never restricted.
+the expiring list. Folders that belong to no client are never restricted; a host
+filing a client's files inside a shared or system folder through
+`ManagedFolderStorage` must set `FolderSegment::$clientRef` on the client's level.
 The recycle bin and the workspace reports span every client, so a limited person
 is refused them (403). A host that does not implement the interface changes nothing.
 

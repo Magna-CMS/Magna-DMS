@@ -9,11 +9,13 @@ use Magna\Dms\Models\Comment;
 use Magna\Dms\Models\Document;
 use Magna\Dms\Models\Folder;
 use Magna\Dms\Support\AssignableType;
+use Magna\Users\User;
 
 /**
  * The extras beside a folder's own fields on a project page: who has access
  * (granted here or inherited from above), how much lives under it and how many
- * comments its documents carry.
+ * comments its documents carry. Counts and activity leave out whatever the
+ * viewer's client limit hides under the folder.
  */
 final class FolderOverview
 {
@@ -22,6 +24,7 @@ final class FolderOverview
         private readonly FolderTree $tree,
         private readonly UserNames $names,
         private readonly RecentActivity $recent,
+        private readonly Visibility $visibility,
     ) {}
 
     /**
@@ -34,10 +37,13 @@ final class FolderOverview
      *     recent_activity: list<array{action: string, document_id: string|null, document_title: string|null, user_id: string|null, user_name: string|null, at: string|null}>
      * }
      */
-    public function for(Folder $folder): array
+    public function for(Folder $folder, User $viewer): array
     {
         $chain = $this->access->folderChain($folder);
-        $subtree = $this->tree->withDescendants($folder->workspace_id, [$folder->id]);
+        $subtree = array_values(array_diff(
+            $this->tree->withDescendants($folder->workspace_id, [$folder->id]),
+            $this->visibility->hiddenFolderIds($viewer, $folder->workspace_id),
+        ));
 
         $documentIds = Document::acrossAllWorkspaces()->where('workspace_id', $folder->workspace_id)->whereIn('folder_id', $subtree)->select('id');
 
