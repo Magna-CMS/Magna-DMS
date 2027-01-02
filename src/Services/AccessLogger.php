@@ -28,6 +28,13 @@ final class AccessLogger
 
     public const PURGE = 'purge';
 
+    public const CLIENT_SHARE = 'client_share';
+
+    public const CLIENT_UNSHARE = 'client_unshare';
+
+    /** A client's own download: there is no user to name. */
+    public const CLIENT_DOWNLOAD = 'client_download';
+
     public function record(string $workspaceId, ?string $documentId, string $action, ?string $userId, ?string $ip): void
     {
         AccessLogEntry::acrossAllWorkspaces()->create([

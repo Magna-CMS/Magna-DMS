@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Client sharing: a document is visible to a client only while it is shared with them.
+  `Contracts\ClientSharing` (share and unshare, needs edit on the document),
+  `Contracts\ClientDocuments` (list and download for one client) and the optional
+  `Contracts\WithholdsDocuments` (a host's held files stay out). Document resources carry
+  `shared_client_ref`. `dms_documents` gains `shared_client_ref`, `shared_at`, `shared_by`.
 - `Contracts\WorkspaceRevoker`: a host removes a person from a workspace, membership and
   folder and file assignments together, keeping the workspace owned.
 - `Contracts\RestrictsClientFolders`: optional companion to `TenantContext` that lets a

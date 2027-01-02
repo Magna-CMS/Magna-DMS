@@ -23,6 +23,9 @@ use Magna\Dms\Tenancy\BelongsToWorkspace;
  * @property string|null $uploaded_by
  * @property Carbon|null $expires_at
  * @property Carbon|null $expiry_notified_at
+ * @property string|null $shared_client_ref the one client this document is visible to
+ * @property Carbon|null $shared_at
+ * @property string|null $shared_by
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -49,7 +52,7 @@ class Document extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['expires_at' => 'date', 'expiry_notified_at' => 'datetime'];
+        return ['expires_at' => 'date', 'expiry_notified_at' => 'datetime', 'shared_at' => 'datetime'];
     }
 
     protected static function booted(): void

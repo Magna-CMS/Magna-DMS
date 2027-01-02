@@ -12,7 +12,9 @@ use Magna\Contracts\RegistersCommands;
 use Magna\Contracts\RegistersMediaSources;
 use Magna\Contracts\RegistersSettingsPages;
 use Magna\Dms\Console\ExpiryScanCommand;
+use Magna\Dms\Contracts\ClientDocuments;
 use Magna\Dms\Contracts\ClientFolders;
+use Magna\Dms\Contracts\ClientSharing;
 use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Contracts\ManagedFolderStorage;
 use Magna\Dms\Contracts\TenantContext;
@@ -24,8 +26,10 @@ use Magna\Dms\Filament\Pages\WorkspaceUsagePage;
 use Magna\Dms\Http\Middleware\EnsureDocumentsEntitled;
 use Magna\Dms\Media\DocumentsMediaSource;
 use Magna\Dms\Services\ClientFolderService;
+use Magna\Dms\Services\ClientSharingService;
 use Magna\Dms\Services\LinkedWorkspaces;
 use Magna\Dms\Services\ManagedFolders;
+use Magna\Dms\Services\SharedClientDocuments;
 use Magna\Dms\Services\WorkspaceRevocation;
 use Magna\Dms\Tenancy\CurrentWorkspace;
 use Magna\Dms\Tenancy\DatabaseTenantContext;
@@ -37,7 +41,8 @@ use Magna\Plugins\Plugin;
  * Routes are not mounted here: core serves routes/api.php at /api/v1/dms.
  * Seams bound by default and rebindable by the host: TenantContext (which
  * workspace, which role), Entitlements (plans as data), WorkspaceLinker (a host
- * record's workspace) and ClientFolders (per-client folder trees).
+ * record's workspace) and ClientFolders (per-client folder trees),
+ * ClientSharing and ClientDocuments (what one client may see).
  */
 class MagnaDmsPlugin extends Plugin implements RegistersCommands, RegistersMediaSources, RegistersSettingsPages
 {
@@ -59,6 +64,9 @@ class MagnaDmsPlugin extends Plugin implements RegistersCommands, RegistersMedia
         $this->app->singletonIf(WorkspaceLinker::class, LinkedWorkspaces::class);
         $this->app->bindIf(WorkspaceRevoker::class, WorkspaceRevocation::class);
         $this->app->singletonIf(ClientFolders::class, ClientFolderService::class);
+        // Bound, not shared: both hold DocumentAccess, which memoizes a person's grants.
+        $this->app->bindIf(ClientSharing::class, ClientSharingService::class);
+        $this->app->bindIf(ClientDocuments::class, SharedClientDocuments::class);
     }
 
     public function boot(): void

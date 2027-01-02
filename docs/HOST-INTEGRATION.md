@@ -9,6 +9,9 @@ calls the contracts below, and every one of them can be rebound.
 | One workspace per host record | `Magna\Dms\Contracts\WorkspaceLinker` | `Services\LinkedWorkspaces` |
 | Take a person out of a workspace | `Magna\Dms\Contracts\WorkspaceRevoker` | `Services\WorkspaceRevocation` |
 | A folder tree per client | `Magna\Dms\Contracts\ClientFolders` | `Services\ClientFolderService` |
+| Show a document to a client | `Contracts\ClientSharing` | `Services\ClientSharingService` |
+| What a client may see and download | `Contracts\ClientDocuments` | `Services\SharedClientDocuments` |
+| Hold files back from clients (optional) | `Contracts\WithholdsDocuments` | none: nothing is held |
 | "What can this plan do" | `Magna\Dms\Entitlements\EntitlementSnapshot` over `Contracts\Entitlements` | `Entitlements\DataEntitlements` |
 | Which workspace a request is in | `Contracts\TenantContext` | `Tenancy\DatabaseTenantContext` |
 | Limit a person to some clients (optional) | `Contracts\RestrictsClientFolders`, implemented on the same class as `TenantContext` | none: nobody is limited |
@@ -25,6 +28,24 @@ on read, download and write, and absent from listings, search, the summary and
 the expiring list. Top-level folders without a `client_ref` are never restricted.
 The recycle bin and the workspace reports span every client, so a limited person
 is refused them (403). A host that does not implement the interface changes nothing.
+
+## Showing documents to a client
+
+Nothing is visible to a client until a person shares it; filing it in the client's folder
+is not enough.
+
+```php
+app(ClientSharing::class)->share($workspaceId, $documentId, $clientRef, $staffUser, $ip);
+app(ClientSharing::class)->unshare($workspaceId, $documentId, $staffUser, $ip);
+
+app(ClientDocuments::class)->sharedWith($workspaceId, $clientRef);                  // list<SharedDocument>
+app(ClientDocuments::class)->download($workspaceId, $clientRef, $documentId, $ip);  // ?StreamedResponse
+```
+
+`share` needs edit permission on the document and refuses (`ClientShareRefused`) a document
+under another client's folder or one the host holds. Under a folder that names no client the
+DMS cannot check the client, so the host must. `ClientDocuments` takes no user: establish that
+the caller is that client first. A new version of a shared document is what the client gets.
 
 ## 1. Workspace per host record
 
