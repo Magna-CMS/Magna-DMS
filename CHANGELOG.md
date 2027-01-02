@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Contracts\WorkspaceRevoker`: a host removes a person from a workspace, membership and
+  folder and file assignments together, keeping the workspace owned.
 - `Contracts\RestrictsClientFolders`: optional companion to `TenantContext` that lets a
   host limit a person to some clients. Folders, documents, downloads, versions, comments,
   search, summary and expiring lists hide every other client's tree (404, as for another

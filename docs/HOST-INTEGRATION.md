@@ -7,6 +7,7 @@ calls the contracts below, and every one of them can be rebound.
 | Need | Contract | Default |
 |---|---|---|
 | One workspace per host record | `Magna\Dms\Contracts\WorkspaceLinker` | `Services\LinkedWorkspaces` |
+| Take a person out of a workspace | `Magna\Dms\Contracts\WorkspaceRevoker` | `Services\WorkspaceRevocation` |
 | A folder tree per client | `Magna\Dms\Contracts\ClientFolders` | `Services\ClientFolderService` |
 | "What can this plan do" | `Magna\Dms\Entitlements\EntitlementSnapshot` over `Contracts\Entitlements` | `Entitlements\DataEntitlements` |
 | Which workspace a request is in | `Contracts\TenantContext` | `Tenancy\DatabaseTenantContext` |
@@ -41,6 +42,17 @@ workspace row (`external_type`, `external_id`, unique together) and returned by
 the API as `external_type` / `external_id`. There is no foreign key either way.
 `attach` never renames an existing workspace and adds `$owner` only if they are
 not a member already.
+
+When someone leaves the host record, revoke them:
+
+```php
+app(WorkspaceRevoker::class)->revoke($workspace, $userId, $successor); // bool
+```
+
+It removes the membership and every folder and file assignment the user held in
+that workspace; uploads and comments stay. A workspace keeps an owner: if the
+user is the only one, `$successor` is made owner first, and without a successor
+the membership is kept and `false` returned.
 
 ## 2. Client folders
 

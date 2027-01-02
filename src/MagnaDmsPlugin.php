@@ -17,6 +17,7 @@ use Magna\Dms\Contracts\Entitlements;
 use Magna\Dms\Contracts\ManagedFolderStorage;
 use Magna\Dms\Contracts\TenantContext;
 use Magna\Dms\Contracts\WorkspaceLinker;
+use Magna\Dms\Contracts\WorkspaceRevoker;
 use Magna\Dms\Entitlements\DataEntitlements;
 use Magna\Dms\Filament\Pages\DocumentsPlansPage;
 use Magna\Dms\Filament\Pages\WorkspaceUsagePage;
@@ -25,6 +26,7 @@ use Magna\Dms\Media\DocumentsMediaSource;
 use Magna\Dms\Services\ClientFolderService;
 use Magna\Dms\Services\LinkedWorkspaces;
 use Magna\Dms\Services\ManagedFolders;
+use Magna\Dms\Services\WorkspaceRevocation;
 use Magna\Dms\Tenancy\CurrentWorkspace;
 use Magna\Dms\Tenancy\DatabaseTenantContext;
 use Magna\Plugins\Plugin;
@@ -55,6 +57,7 @@ class MagnaDmsPlugin extends Plugin implements RegistersCommands, RegistersMedia
         $this->app->scopedIf(Entitlements::class, DataEntitlements::class);
         $this->app->singletonIf(ManagedFolderStorage::class, ManagedFolders::class);
         $this->app->singletonIf(WorkspaceLinker::class, LinkedWorkspaces::class);
+        $this->app->bindIf(WorkspaceRevoker::class, WorkspaceRevocation::class);
         $this->app->singletonIf(ClientFolders::class, ClientFolderService::class);
     }
 
