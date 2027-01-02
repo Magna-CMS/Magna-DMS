@@ -43,11 +43,11 @@ final class ClientSharingService implements ClientSharing
         $this->log->record($workspaceId, $document->id, AccessLogger::CLIENT_SHARE, ModelId::of($actor), $ip);
     }
 
-    public function unshare(string $workspaceId, string $documentId, User $actor, ?string $ip = null): void
+    public function unshare(string $workspaceId, string $documentId, string $clientRef, User $actor, ?string $ip = null): void
     {
         $document = $this->editable($workspaceId, $documentId, $actor);
 
-        if ($document->shared_client_ref === null) {
+        if ($document->shared_client_ref !== $clientRef) {
             return;
         }
 

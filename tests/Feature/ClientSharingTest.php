@@ -56,8 +56,12 @@ it('shows nothing until shared, and nothing again once unshared', function (): v
         ->and(app(ClientDocuments::class)->download('ws-1', 'client-a', $document->id, '10.0.0.1'))->not->toBeNull()
         ->and(AccessLogEntry::acrossAllWorkspaces()->where('action', 'client_download')->count())->toBe(1);
 
-    app(ClientSharing::class)->unshare('ws-1', $document->id, $this->owner);
-    app(ClientSharing::class)->unshare('ws-1', $document->id, $this->owner);
+    app(ClientSharing::class)->unshare('ws-1', $document->id, 'client-b', $this->owner);
+
+    expect(($this->seenBy)('client-a'))->toBe([$document->id]);
+
+    app(ClientSharing::class)->unshare('ws-1', $document->id, 'client-a', $this->owner);
+    app(ClientSharing::class)->unshare('ws-1', $document->id, 'client-a', $this->owner);
 
     expect(($this->seenBy)('client-a'))->toBe([])
         ->and(AccessLogEntry::acrossAllWorkspaces()->where('action', 'client_unshare')->count())->toBe(1);

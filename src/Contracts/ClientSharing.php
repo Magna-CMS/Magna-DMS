@@ -38,12 +38,12 @@ interface ClientSharing
     public function share(string $workspaceId, string $documentId, string $clientRef, User $actor, ?string $ip = null): void;
 
     /**
-     * Takes the document away from the client. A document that is not shared is left alone.
+     * Takes the document away from that client. One not shared with them is left alone.
      *
      * @throws NotFoundHttpException
      * @throws AuthorizationException
      */
-    public function unshare(string $workspaceId, string $documentId, User $actor, ?string $ip = null): void;
+    public function unshare(string $workspaceId, string $documentId, string $clientRef, User $actor, ?string $ip = null): void;
 
     /** The client the folder tree says this document belongs to, or null when it names none or there is no such document. */
     public function folderClientRef(string $workspaceId, string $documentId): ?string;

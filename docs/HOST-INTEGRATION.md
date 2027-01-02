@@ -36,7 +36,7 @@ is not enough.
 
 ```php
 app(ClientSharing::class)->share($workspaceId, $documentId, $clientRef, $staffUser, $ip);
-app(ClientSharing::class)->unshare($workspaceId, $documentId, $staffUser, $ip);
+app(ClientSharing::class)->unshare($workspaceId, $documentId, $clientRef, $staffUser, $ip);
 
 app(ClientDocuments::class)->sharedWith($workspaceId, $clientRef);                  // list<SharedDocument>
 app(ClientDocuments::class)->download($workspaceId, $clientRef, $documentId, $ip);  // ?StreamedResponse
